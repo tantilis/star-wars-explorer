@@ -1,0 +1,36 @@
+import { screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { films } from '../../test/fixtures'
+import { axeViolations } from '../../test/axe'
+import { renderUi } from '../../test/renderUi'
+import { FilmCard } from './FilmCard'
+import { FilmGrid } from './FilmGrid'
+
+const hope = films[0]
+
+describe('FilmCard', () => {
+  it('links to the film and shows its episode, director and year', async () => {
+    const { container } = renderUi(
+      <ul>
+        <FilmCard film={hope} />
+      </ul>,
+    )
+    expect(screen.getByRole('link', { name: 'A New Hope' })).toHaveAttribute('href', '/films/1')
+    expect(screen.getByText('Episode IV')).toBeInTheDocument()
+    expect(screen.getByText('George Lucas')).toBeInTheDocument()
+    expect(screen.getByText('1977')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add A New Hope to favorites' })).toBeInTheDocument()
+    expect(await axeViolations(container)).toEqual([])
+  })
+})
+
+describe('FilmGrid', () => {
+  it('renders the films as a list, in the order given', async () => {
+    const { container } = renderUi(<FilmGrid films={films} />)
+    const items = within(screen.getByRole('list', { name: 'Films' })).getAllByRole('listitem')
+    expect(items.map((li) => within(li).getByRole('heading').textContent)).toEqual(
+      films.map((f) => f.title),
+    )
+    expect(await axeViolations(container)).toEqual([])
+  })
+})

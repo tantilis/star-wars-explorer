@@ -13,3 +13,22 @@ afterEach(() => {
   server.resetHandlers()
 })
 afterAll(() => server.close())
+
+// jsdom has no matchMedia; default to "no preference" (tests can override it).
+if (!window.matchMedia) {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList
+}
+
+// Mirror index.html, which sets these for the real page.
+document.documentElement.lang = 'en'
+document.title = 'Star Wars Explorer'
