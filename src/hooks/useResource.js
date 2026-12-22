@@ -2,8 +2,9 @@
 //
 // Layer: hooks. Used by FilmDetailPage (the film, and the selected character)
 // and ResourceDetailPage. Depends on the injected SwapiClient and TanStack Query.
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSwapiClient } from '@/api/SwapiClientContext'
+import { idFromUrl } from '@/domain/ids'
 import { queryKeys } from './queryKeys'
 
 /**
@@ -17,15 +18,29 @@ import { queryKeys } from './queryKeys'
 /**
  * One record. Pass `undefined` as the id to skip fetching (e.g. while no character is selected).
  * Shares its cache entry with useResources, so a record already loaded as a
- * link is shown at once. Unknown ids reject with a not-found ApiError.
+ * link is shown at once. A film already in the films list (useFilms) is taken
+ * from that list instead of being requested again. Unknown ids reject with a
+ * not-found ApiError.
  * @param {import('@/domain/types').ResourceKind} kind
  * @param {string | undefined} id
  * @returns {ResourceResult}
  */
 export function useResource(kind, id) {
   const client = useSwapiClient()
+  // The app-wide query cache (the QueryClient from AppProviders), read directly
+  // here to look into the films list's cache entry.
+  const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: queryKeys.resource(kind, id ?? ''),
+    // Seed a film from the films list when that list is already cached: the
+    // list holds complete film records, so list → film needs no request. With
+    // staleTime: Infinity the seeded record counts as fresh and is not
+    // refetched; initialDataUpdatedAt dates it from when the list arrived.
+    initialData: () =>
+      kind === 'films'
+        ? queryClient.getQueryData(queryKeys.films())?.find((film) => idFromUrl(film.url) === id)
+        : undefined,
+    initialDataUpdatedAt: () => queryClient.getQueryState(queryKeys.films())?.dataUpdatedAt,
     queryFn: ({ signal }) => client.getResource(kind, id ?? '', signal),
     // enabled: false keeps the query idle: hooks can't be called conditionally
     // in React, so "don't fetch yet" is expressed as an option instead.

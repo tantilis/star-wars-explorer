@@ -45,6 +45,24 @@ describe('Film detail', () => {
     expect(luke).toHaveFocus()
   })
 
+  it('opens a film from the list without requesting that film again', async () => {
+    // Count every request MSW sees (by path) while the user goes list → film.
+    const requested = []
+    const record = ({ request }) => requested.push(new URL(request.url).pathname)
+    server.events.on('request:start', record)
+    try {
+      const { user } = renderWithProviders(null)
+      await user.click(await screen.findByRole('link', { name: 'A New Hope' }))
+      await screen.findByRole('heading', { level: 1, name: 'A New Hope' })
+      await screen.findByRole('button', { name: 'Luke Skywalker' })
+      // The list's copy of the film is reused; only the list and the characters are fetched.
+      expect(requested).toContain('/api/films')
+      expect(requested).not.toContain('/api/films/1')
+    } finally {
+      server.events.removeListener('request:start', record)
+    }
+  })
+
   it('moves focus to the heading on Back to the first page too', async () => {
     // A test-only button that goes back in the in-memory history, like the browser's Back.
     function BackButton() {

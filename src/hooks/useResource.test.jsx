@@ -6,6 +6,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { FakeSwapiClient } from '../../test/fakeSwapiClient'
 import { hookWrapper } from '../../test/hookWrapper'
+import { useFilms } from './useFilms'
 import { useResource } from './useResource'
 
 // Loading by kind and id, request de-duplication, not-found, and the disabled state.
@@ -25,6 +26,20 @@ describe('useResource', () => {
     })
     await waitFor(() => expect(result.current[1].data?.name).toBe('Luke Skywalker'))
     expect(client.calls).toEqual(['people/1'])
+  })
+
+  it('takes a film from the already-loaded films list, without a request', async () => {
+    const client = new FakeSwapiClient()
+    // Like going from the list to a film page: the list loads first, then the record is asked for.
+    const { result } = renderHook(
+      () => {
+        const { films } = useFilms()
+        return useResource('films', films ? '1' : undefined)
+      },
+      { wrapper: hookWrapper(client) },
+    )
+    await waitFor(() => expect(result.current.data?.title).toBe('A New Hope'))
+    expect(client.calls).toEqual(['films'])
   })
 
   it('reports a missing record as a not-found error', async () => {
