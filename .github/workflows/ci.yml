@@ -25,7 +25,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     # Fail a hung run (e.g. a server that never starts) instead of waiting for GitHub's 6-hour limit.
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -55,12 +55,13 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Chromium only, with the OS libraries it needs (--with-deps).
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+      # All three engines (Chromium, Firefox, WebKit), with the OS libraries
+      # they need (--with-deps).
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
 
       # Playwright's webServer builds and serves the app itself (playwright.config.js).
-      - name: End-to-end tests (mocked API, desktop, tablet and phone)
+      - name: End-to-end tests (mocked API; Chromium, Firefox, WebKit; desktop, tablet, phone)
         run: npm run e2e
 
       # lighthouserc.json: serves dist/ on port 4174 and audits four pages.

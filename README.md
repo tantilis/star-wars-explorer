@@ -196,6 +196,25 @@ those belong on the host. For example, for Azure Static Web Apps (`staticwebapp.
 }
 ```
 
+## Supported browsers
+
+The policy is the last two versions of each major browser, with these minimums (package.json
+`browserslist`, and the same list as `build.target` in `vite.config.js`). The floor is set by
+Tailwind CSS 4, which relies on cascade layers, `@property` and `color-mix()`.
+
+| Browser               | Minimum | How it is tested                                                     |
+| --------------------- | ------- | -------------------------------------------------------------------- |
+| Chrome                | 111     | Playwright Chromium: desktop, tablet (iPad size) and phone (Pixel 7) |
+| Edge                  | 111     | Same engine as Chrome (Chromium); not run separately                 |
+| Firefox               | 128     | Playwright Firefox, desktop                                          |
+| Safari (macOS)        | 16.4    | Playwright WebKit, desktop                                           |
+| Safari (iPhone, iPad) | 16.4    | Playwright WebKit with iPhone 14 emulation                           |
+
+Every mocked end-to-end test runs on all six of those projects in CI. Playwright's WebKit
+approximates Safari (same engine, not Apple's build), and no real iPhone or Mac was tested.
+Requests use no `AbortSignal.any()` or `AbortSignal.timeout()` (Safari 17.4+), so timeouts and
+cancellation work on Safari 16.4; a unit test runs the client with both removed.
+
 ## Responsive and reactive design
 
 **Responsive.** Tailwind's breakpoint prefixes compile to plain `min-width` media queries:

@@ -68,12 +68,13 @@ steps:
   - script: npm run build
     displayName: Build
 
-  - script: npx playwright install --with-deps chromium
-    displayName: Install Playwright browser
+  # All three engines (Chromium, Firefox, WebKit), with their OS libraries.
+  - script: npx playwright install --with-deps chromium firefox webkit
+    displayName: Install Playwright browsers
 
   # Playwright's webServer builds and serves the app itself (playwright.config.js).
   - script: npm run e2e
-    displayName: End-to-end tests (mocked API, desktop, tablet and phone)
+    displayName: End-to-end tests (mocked API; Chromium, Firefox, WebKit; desktop, tablet, phone)
 
   - task: PublishTestResults@2
     displayName: Publish Playwright results

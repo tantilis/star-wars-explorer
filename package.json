@@ -12,7 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "e2e": "playwright test --project=mocked-chromium --project=mocked-tablet --project=mocked-mobile",
+    "e2e": "playwright test --project='mocked-*'",
     "e2e:live": "playwright test --project=live",
     "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=test-results/vitest-junit.xml",
     "lighthouse": "lhci autorun"
