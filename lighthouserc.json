@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "npm run preview -- --port 4174 --strictPort",
+      "startServerCommand": "NO_COLOR=1 npm run preview -- --port 4174 --strictPort",
       "startServerReadyPattern": "localhost:4174",
       "url": [
         "http://localhost:4174/",
