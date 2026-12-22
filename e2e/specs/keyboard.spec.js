@@ -75,3 +75,16 @@ test('an invalid year is reported and focused, by keyboard only', async ({ page 
   await expect(page.getByLabel('Released from')).toBeFocused()
   await expect(page.getByLabel('Released from')).toHaveAttribute('aria-invalid', 'true')
 })
+
+test('an error-summary link moves focus to its field', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Released from').fill('1900')
+  await page.getByRole('button', { name: 'Search' }).click()
+  await page
+    .getByRole('alert')
+    .getByRole('link', { name: /Enter a year/ })
+    .click()
+  // The link changes the URL hash; nothing may then pull focus away (e.g. to the h1).
+  await page.waitForTimeout(500)
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('film-search-from')
+})

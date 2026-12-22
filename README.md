@@ -106,10 +106,10 @@ Written test-first. Four layers, all run in CI:
 
 | Layer       | Tool                           | Tests                                            | What it covers                                                                                                                                                                                                                                         |
 | ----------- | ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit        | Vitest                         | 184                                              | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests |
+| Unit        | Vitest                         | 185                                              | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests |
 | UI          | Vitest + Testing Library       | 34                                               | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                   |
 | Integration | Vitest + Testing Library + MSW | 40                                               | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, telemetry     |
-| End-to-end  | Playwright                     | 40 per mocked project (desktop + mobile), 2 live | the built app in Chromium: journeys, errors, accessibility scans, keyboard-only use, reflow/zoom/text spacing, reduced motion, CSP                                                                                                                     |
+| End-to-end  | Playwright                     | 41 per mocked project (desktop + mobile), 2 live | the built app in Chromium: journeys, errors, accessibility scans, keyboard-only use, reflow/zoom/text spacing, reduced motion, CSP                                                                                                                     |
 
 Line coverage is about 98 % (`npm run coverage`). Queries in the tests use roles and labels
 (`getByRole`, `getByLabelText`), which doubles as an accessibility check.
@@ -254,7 +254,7 @@ architecture, SOLID structure and test strategy specified up front.
 ## What I'd do next
 
 - Performance: split the detail routes into lazy-loaded chunks and prefetch a film's characters on
-  hover (Lighthouse performance is 65–87 on a throttled mobile profile; accessibility and best
+  hover (Lighthouse performance is 73–88 on a throttled mobile profile; accessibility and best
   practices are 100).
 - A screen-reader pass with NVDA and VoiceOver.
 - Host-level security headers (above) on the chosen host, and visual regression snapshots in CI.

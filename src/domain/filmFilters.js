@@ -53,18 +53,25 @@ export function createFilmFiltersSchema(currentYear) {
 
   // A rule per field, then one object-level rule that compares the two years
   // (zod's version of a class-level validator in C#).
-  return z
-    .object({
-      q: z.string().trim().max(MAX_QUERY_LENGTH, `Use ${MAX_QUERY_LENGTH} characters or fewer.`),
-      from: year,
-      to: year,
-      sort: z.enum(['episode', 'release']),
-    })
-    .refine((f) => f.from === '' || f.to === '' || Number(f.from) <= Number(f.to), {
-      // Attach the error to the "to" field so the form shows it under that input.
-      path: ['to'],
-      message: 'The end year must be the same as or after the start year.',
-    })
+  return (
+    z
+      .object({
+        q: z.string().trim().max(MAX_QUERY_LENGTH, `Use ${MAX_QUERY_LENGTH} characters or fewer.`),
+        from: year,
+        to: year,
+        sort: z.enum(['episode', 'release']),
+      })
+      // Compared only when both are four-digit years: an empty year means "no
+      // limit", and a malformed one already has its own error on its own field.
+      .refine(
+        (f) => !/^\d{4}$/.test(f.from) || !/^\d{4}$/.test(f.to) || Number(f.from) <= Number(f.to),
+        {
+          // Attach the error to the "to" field so the form shows it under that input.
+          path: ['to'],
+          message: 'The end year must be the same as or after the start year.',
+        },
+      )
+  )
 }
 
 /**

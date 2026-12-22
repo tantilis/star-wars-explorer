@@ -44,6 +44,12 @@ describe('film filters schema', () => {
     })
   })
 
+  it('reports only the bad year, not a range error, when one year is invalid', () => {
+    expect(errors({ from: 'abc', to: '2000' })).toEqual({
+      from: 'Enter a year from 1977 to 2026.',
+    })
+  })
+
   it('rejects very long search text', () => {
     expect(errors({ q: 'x'.repeat(101) })).toEqual({ q: 'Use 100 characters or fewer.' })
   })
