@@ -52,15 +52,15 @@ export class ApiError extends Error {
   }
 
   /**
-   * Worth trying again: the failure was transient (network, timeout, server error).
-   * 4xx and parse errors are not: the same request would fail the same way.
+   * Worth retrying automatically: the failure was transient (network error,
+   * server error). The single source of truth for hooks/queryClient.js.
+   * Not 4xx or parse errors (the same request would fail the same way), and not
+   * timeouts: the user has already waited the whole timeout (10 s), and two
+   * more attempts would mean half a minute of loading. The page's Try again
+   * button still lets the user retry any of them by hand.
    */
   get isRetryable() {
-    return (
-      this.kind === 'network' ||
-      this.kind === 'timeout' ||
-      (this.kind === 'http' && (this.status ?? 0) >= 500)
-    )
+    return this.kind === 'network' || (this.kind === 'http' && (this.status ?? 0) >= 500)
   }
 
   /**

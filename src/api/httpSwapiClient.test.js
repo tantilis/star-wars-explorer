@@ -82,7 +82,8 @@ describe('createHttpSwapiClient', () => {
     const fast = createHttpSwapiClient({ timeoutMs: 50 })
     const error = await failure(fast.getFilms())
     expect(error.kind).toBe('timeout')
-    expect(error.isRetryable).toBe(true)
+    // Not retried: the user has already waited the whole timeout.
+    expect(error.isRetryable).toBe(false)
   })
 
   it('stops when the caller aborts', async () => {

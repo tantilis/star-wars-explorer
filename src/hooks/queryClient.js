@@ -23,16 +23,12 @@ export const defaultQueryOptions = {
   staleTime: Infinity,
   // Unused records are dropped from memory after 30 minutes.
   gcTime: 30 * 60 * 1000,
-  // Retry network and 5xx failures; a 404 or a bug won't fix itself.
-  // Timeouts aren't retried either: the user has already waited the full
-  // timeout (10 s), and three attempts would mean half a minute of skeleton.
-  // failureCount is 0 after the first failure, so this allows two retries
-  // (three attempts), spaced by TanStack's default backoff (1 s, then 2 s).
+  // Retry only what ApiError.isRetryable allows (network and 5xx failures; not
+  // 4xx, timeouts or bugs). failureCount is 0 after the first failure, so this
+  // allows two retries (three attempts), spaced by TanStack's default backoff
+  // (1 s, then 2 s).
   retry: (failureCount, error) =>
-    error instanceof ApiError &&
-    error.isRetryable &&
-    error.kind !== 'timeout' &&
-    failureCount < MAX_RETRIES,
+    error instanceof ApiError && error.isRetryable && failureCount < MAX_RETRIES,
 }
 
 /**
