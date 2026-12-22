@@ -29,6 +29,11 @@ describe('favoritesReducer', () => {
     expect(favoritesReducer([hope, luke], { type: 'clear' })).toEqual([])
   })
 
+  it('returns the same state for an action it does not know', () => {
+    const state = [hope]
+    expect(favoritesReducer(state, { type: 'unknown' })).toBe(state)
+  })
+
   it('never mutates the previous state', () => {
     const state = Object.freeze([hope])
     expect(() => favoritesReducer(state, { type: 'add', favorite: luke })).not.toThrow()

@@ -47,5 +47,8 @@ export function favoritesReducer(state, action) {
       return state.filter((f) => f.url !== action.url)
     case 'clear':
       return []
+    default:
+      // An unknown action changes nothing (returning undefined would wipe the state).
+      return state
   }
 }
