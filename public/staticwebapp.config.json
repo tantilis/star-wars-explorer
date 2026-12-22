@@ -7,6 +7,8 @@
     "Content-Security-Policy": "frame-ancestors 'none'",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer"
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=(), display-capture=(), screen-wake-lock=(), publickey-credentials-get=(), browsing-topics=(), fullscreen=(), picture-in-picture=(), xr-spatial-tracking=(), idle-detection=(), local-fonts=()",
+    "Cross-Origin-Opener-Policy": "same-origin"
   }
 }

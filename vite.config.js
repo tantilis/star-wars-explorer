@@ -40,7 +40,9 @@ function contentSecurityPolicy(mode) {
     // Images from this origin, plus data: URIs (Vite inlines assets under 4 KB that way).
     "img-src 'self' data:",
     "font-src 'self' data:", // small font files are inlined by the build
-    "style-src 'self' 'unsafe-inline'", // Radix positions popovers with inline styles
+    // 'unsafe-inline': Radix's scroll lock adds a <style> element when the
+    // character sheet opens. A known limit; see the README's Security section.
+    "style-src 'self' 'unsafe-inline'",
     // Only the bundled scripts: no inline <script>, no eval, no third-party
     // script hosts. This is the main defence against injected script (XSS).
     "script-src 'self'",
