@@ -106,12 +106,15 @@ Written test-first. Four layers, all run in CI:
 
 | Layer       | Tool                           | Tests                                                  | What it covers                                                                                                                                                                                                                                                                  |
 | ----------- | ------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | Vitest                         | 185                                                    | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests                          |
+| Unit        | Vitest                         | 186                                                    | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests                          |
 | UI          | Vitest + Testing Library       | 34                                                     | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                                            |
-| Integration | Vitest + Testing Library + MSW | 47                                                     | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, live updates without reload, telemetry |
+| Integration | Vitest + Testing Library + MSW | 48                                                     | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, live updates without reload, telemetry |
 | End-to-end  | Playwright                     | 73 per mocked project (desktop, tablet, phone), 2 live | the built app in Chromium: journeys, errors, accessibility scans, keyboard-only use, breakpoint matrix, live resize and rotation, live updates, reflow/zoom/text spacing, reduced motion, CSP                                                                                   |
 
-Line coverage is about 98 % (`npm run coverage`). Queries in the tests use roles and labels
+Coverage is about 98 % of lines, 97 % of statements, 95 % of branches and 94 % of functions
+(`npm run coverage`). It is gated: the run, and so CI, fails if coverage drops below 95 % of
+lines or statements, 90 % of branches or 93 % of functions (`coverage.thresholds` in
+`vite.config.js`). Queries in the tests use roles and labels
 (`getByRole`, `getByLabelText`), which doubles as an accessibility check.
 
 ## Accessibility

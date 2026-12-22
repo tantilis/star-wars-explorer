@@ -49,7 +49,7 @@ jobs:
         run: npm audit --audit-level=high
 
       # Vitest with coverage, plus a JUnit report in test-results/.
-      - name: Unit, UI and integration tests with coverage
+      - name: Unit, UI and integration tests with coverage (fails below the thresholds)
         run: npm run test:ci
 
       - name: Build

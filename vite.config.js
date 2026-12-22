@@ -107,6 +107,10 @@ export default defineConfig(({ mode }) => ({
       // text-summary for the console, html to browse, cobertura for Azure DevOps'
       // coverage tab, lcov for other coverage tools.
       reporter: ['text-summary', 'html', 'cobertura', 'lcov'],
+      // Coverage gate: the run (and CI) fails if any figure drops below these.
+      // Set a little under the current numbers (lines ~98, statements ~96.6,
+      // branches ~95, functions ~94), so a real drop fails but noise doesn't.
+      thresholds: { lines: 95, statements: 95, branches: 90, functions: 93 },
     },
   },
 }))

@@ -47,7 +47,7 @@ steps:
     displayName: Audit dependencies
 
   - script: npm run test:ci
-    displayName: Unit, UI and integration tests with coverage
+    displayName: Unit, UI and integration tests with coverage (fails below the thresholds)
 
   # succeededOrFailed(): publish even when the tests failed, so the Tests tab shows which.
   - task: PublishTestResults@2
