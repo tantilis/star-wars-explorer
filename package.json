@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "oxlint --deny-warnings src test e2e",
@@ -58,5 +58,8 @@
     "vitest": "^5.1.2"
   },
   "description": "Star Wars films, characters and more, live from the Star Wars API: a React master/detail app.",
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.22"
+  }
 }

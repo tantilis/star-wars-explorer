@@ -13,7 +13,7 @@ Nothing is bundled or hard-coded; mocks exist only in the tests.
 
 ## Run it
 
-Requires Node 22+.
+Requires Node 22.22 or later (`.nvmrc`; React Router and jsdom need it).
 
 ```bash
 npm install
@@ -32,8 +32,12 @@ npm run dev          # http://localhost:5173
 
 First Playwright run: `npx playwright install chromium`.
 
-**CodeSandbox:** the sandbox runs the app (`npm run dev`, port 5173) and the Vitest suites.
-Playwright and Lighthouse need real browsers, so they run locally and in CI (see the CI badge).
+**CodeSandbox** (import as a Devbox): `.codesandbox/tasks.json` defines three tasks: **Dev
+server** (`npm run dev -- --host`, port 5173, starts automatically), **Production preview**
+(`npm run build && npm run preview -- --host`, port 4173) and **Unit, UI and integration tests**
+(`npm test`). The servers listen on localhost unless `--host` is passed, and accept CodeSandbox's
+preview domains (`*.csb.app`, `*.codesandbox.io`; `allowedHosts` in `vite.config.js`). Playwright
+and Lighthouse need real browsers, so they run locally and in CI (see the CI badge).
 
 ## Stack
 

@@ -1,7 +1,7 @@
 // Build and test configuration: one file for the Vite dev server, the
 // production build and Vitest (the `test` section). Also holds the build-only
 // plugin that writes the Content-Security-Policy into index.html.
-import { fileURLToPath, URL } from 'node:url'
+import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
@@ -73,6 +73,9 @@ function contentSecurityPolicy(mode) {
   }
 }
 
+/** Preview domains CodeSandbox serves the app from (see server.allowedHosts). */
+const CODESANDBOX_HOSTS = ['.csb.app', '.codesandbox.io']
+
 // One config for the dev server, the production build and Vitest. The function
 // form receives the mode, which the CSP plugin needs to read the right .env files.
 export default defineConfig(({ mode }) => ({
@@ -81,12 +84,21 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     // `@/` always means `src/`, so imports don't depend on file depth
     // (jsconfig.json maps the same alias for the editor).
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },
+  // Dev server (npm run dev) and production preview (npm run preview).
+  // They listen on localhost only; CodeSandbox's tasks pass --host to listen on
+  // all interfaces inside its container (.codesandbox/tasks.json).
+  // allowedHosts: Vite answers 403 "Blocked request" to any Host header it
+  // doesn't know (protection against DNS rebinding). CodeSandbox serves the
+  // app from <id>-5173.csb.app (and older *.codesandbox.io preview hosts), so
+  // those domains (a leading dot means any subdomain) are allowed.
   server: {
-    // 0.0.0.0 so CodeSandbox (and other containers) can reach the dev server.
-    host: '0.0.0.0',
     port: 5173,
+    allowedHosts: CODESANDBOX_HOSTS,
+  },
+  preview: {
+    allowedHosts: CODESANDBOX_HOSTS,
   },
   // Vitest reads this section.
   test: {

@@ -1,13 +1,30 @@
 {
   "$schema": "https://codesandbox.io/schemas/tasks.json",
-  "setupTasks": [{ "name": "Install dependencies", "command": "npm install" }],
+  "setupTasks": [
+    {
+      "name": "Install dependencies",
+      "command": "npm install"
+    }
+  ],
   "tasks": {
     "dev": {
       "name": "Dev server",
-      "command": "npm run dev",
+      "command": "npm run dev -- --host",
       "runAtStart": true,
-      "preview": { "port": 5173 }
+      "preview": {
+        "port": 5173
+      }
     },
-    "test": { "name": "Unit, UI and integration tests", "command": "npm test" }
+    "preview": {
+      "name": "Production preview",
+      "command": "npm run build && npm run preview -- --host",
+      "preview": {
+        "port": 4173
+      }
+    },
+    "test": {
+      "name": "Unit, UI and integration tests",
+      "command": "npm test"
+    }
   }
 }
