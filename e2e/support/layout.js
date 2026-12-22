@@ -40,7 +40,9 @@ export function settled(locator) {
         .getAnimations({ subtree: true })
         // Endless animations (e.g. a loading placeholder's pulse) never finish.
         .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished),
+        // A cancelled animation rejects `finished` (AbortError, seen on WebKit);
+        // it has stopped all the same.
+        .map((a) => a.finished.catch(() => {})),
     ),
   )
 }
