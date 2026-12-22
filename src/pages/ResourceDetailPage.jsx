@@ -16,6 +16,7 @@ import { getDefinition } from '@/resources/registry'
 import { isValidId } from './isValidId'
 import { NotFoundPage } from './NotFoundPage'
 import { RelatedResources } from './RelatedResources'
+import { useRetryWithFocus } from './useRetryWithFocus'
 
 /**
  * Route entry for /:kind/:id. Validates both parameters, then renders the record.
@@ -41,6 +42,7 @@ function ResourceDetail({ kind, id }) {
   // treats every kind the same way.
   const definition = getDefinition(kind)
   const { data, isLoading, isRetrying, error, retry } = useResource(kind, id)
+  const { focusRequest, retryAndFocus } = useRetryWithFocus(retry)
   // Capitalised so JSX treats it as a component (<Icon />), not an HTML tag.
   const Icon = definition.icon
 
@@ -55,9 +57,14 @@ function ResourceDetail({ kind, id }) {
         <PageHeading
           title={error ? `${definition.singular} unavailable` : `Loading ${label}`}
           busy={isLoading}
+          focusRequest={focusRequest}
         />
         {error ? (
-          <ErrorPanel title={`This ${label} could not be loaded`} error={error} onRetry={retry} />
+          <ErrorPanel
+            title={`This ${label} could not be loaded`}
+            error={error}
+            onRetry={retryAndFocus}
+          />
         ) : (
           <LoadingGrid variant="list" label={`Loading ${label}`} retrying={isRetrying} />
         )}
@@ -74,7 +81,7 @@ function ResourceDetail({ kind, id }) {
           {definition.singular}
         </p>
         <div className="flex items-start gap-3">
-          <PageHeading title={name} />
+          <PageHeading title={name} focusRequest={focusRequest} />
           {/* Only characters (and films) can be favorited; see favoriteSchema. */}
           {kind === 'people' && (
             <FavoriteToggle favorite={{ url: data.url, kind: 'people', name }} />

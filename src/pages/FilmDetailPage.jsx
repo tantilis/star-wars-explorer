@@ -21,6 +21,7 @@ import { getDefinition } from '@/resources/registry'
 import { isValidId } from './isValidId'
 import { NotFoundPage } from './NotFoundPage'
 import { RelatedResources } from './RelatedResources'
+import { useRetryWithFocus } from './useRetryWithFocus'
 
 /**
  * Route entry for /films/:id. Validates the id, then renders the film.
@@ -43,6 +44,7 @@ function FilmDetail({ id }) {
   // Cached by TanStack Query: revisiting a film (within 30 minutes of leaving it) shows it
   // instantly, with no request.
   const { data: film, isLoading, isRetrying, error, retry } = useResource('films', id)
+  const { focusRequest, retryAndFocus } = useRetryWithFocus(retry)
   // useState: a value React keeps between renders; calling the setter re-renders
   // the component (like a field whose change triggers Angular's change detection).
   // The selected character outlives the sheet's close animation, so the sheet
@@ -59,9 +61,13 @@ function FilmDetail({ id }) {
   if (!film) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeading title={error ? 'Film unavailable' : 'Loading film'} busy={isLoading} />
+        <PageHeading
+          title={error ? 'Film unavailable' : 'Loading film'}
+          busy={isLoading}
+          focusRequest={focusRequest}
+        />
         {error ? (
-          <ErrorPanel title="This film could not be loaded" error={error} onRetry={retry} />
+          <ErrorPanel title="This film could not be loaded" error={error} onRetry={retryAndFocus} />
         ) : (
           <LoadingGrid variant="list" label="Loading film" retrying={isRetrying} />
         )}
@@ -84,7 +90,7 @@ function FilmDetail({ id }) {
         </span>
         <p className="text-lg text-gold">Episode {toRoman(film.episode_id)}</p>
         <div className="flex items-start gap-3">
-          <PageHeading title={film.title} className="max-w-3xl" />
+          <PageHeading title={film.title} className="max-w-3xl" focusRequest={focusRequest} />
           <FavoriteToggle favorite={{ url: film.url, kind: 'films', name: film.title }} />
         </div>
         <div className="relative max-w-3xl">

@@ -88,3 +88,36 @@ test('an error-summary link moves focus to its field', async ({ page }) => {
   await page.waitForTimeout(500)
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('film-search-from')
 })
+
+/**
+ * Fail the first three requests to `url` with a 500 (the request and the app's
+ * two automatic retries), so the error with its Retry button shows; later
+ * requests go on to the fixtures.
+ */
+async function failUntilRetried(page, url) {
+  let failures = 0
+  await page.route(url, (route) => {
+    if (failures === 3) return route.fallback()
+    failures += 1
+    return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' } })
+  })
+}
+
+test('Try again keeps focus on the page: it lands on the heading', async ({ page }) => {
+  await failUntilRetried(page, 'https://swapi.info/api/films')
+  await page.goto('/')
+  const tryAgain = page.getByRole('alert').getByRole('button', { name: 'Try again' })
+  await tryAgain.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('list', { name: 'Films' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'The films' })).toBeFocused()
+})
+
+test('Retry on one character moves focus to that character once loaded', async ({ page }) => {
+  await failUntilRetried(page, 'https://swapi.info/api/people/2')
+  await page.goto('/films/1')
+  const retry = page.getByRole('button', { name: 'Retry loading character' })
+  await retry.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'C-3PO' })).toBeFocused()
+})

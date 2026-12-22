@@ -19,6 +19,7 @@ import {
 } from '@/domain/filmFilters'
 import { useFilms } from '@/hooks/useFilms'
 import { useTelemetry } from '@/telemetry/TelemetryContext'
+import { useRetryWithFocus } from './useRetryWithFocus'
 
 // Read once at module load: the latest year the form accepts.
 const currentYear = new Date().getFullYear()
@@ -41,6 +42,7 @@ export function FilmsPage() {
   // Query; useSearchParams reads and writes the URL query string, like
   // ActivatedRoute.queryParamMap plus router.navigate in Angular.
   const { films, isLoading, isRetrying, error, retry } = useFilms()
+  const { focusRequest, retryAndFocus } = useRetryWithFocus(retry)
   const [searchParams, setSearchParams] = useSearchParams()
   const telemetry = useTelemetry()
 
@@ -57,7 +59,7 @@ export function FilmsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         {/* busy: PageHeading waits for loading to finish before announcing the page. */}
-        <PageHeading title="Films" busy={isLoading}>
+        <PageHeading title="Films" busy={isLoading} focusRequest={focusRequest}>
           The films
         </PageHeading>
         <p className="max-w-prose text-lg text-muted-foreground">
@@ -94,7 +96,7 @@ export function FilmsPage() {
       {isLoading ? (
         <LoadingGrid variant="cards" label="Loading films" retrying={isRetrying} />
       ) : error ? (
-        <ErrorPanel title="The films could not be loaded" error={error} onRetry={retry} />
+        <ErrorPanel title="The films could not be loaded" error={error} onRetry={retryAndFocus} />
       ) : (
         // <>...</> is a Fragment: groups siblings without adding a DOM element.
         <>

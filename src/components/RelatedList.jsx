@@ -8,6 +8,7 @@
 // passes the results in as `items`. Labels, names and routes come from the
 // resource registry, so one component serves every kind (open/closed).
 import { RotateCw } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -30,6 +31,22 @@ export function RelatedList({ label, kind, items, onSelect }) {
   const singular = definition.singular.toLowerCase()
   // Every item is of this list's kind, so one registry entry names them all.
   const nameOf = definition.nameOf
+  const listRef = useRef(null)
+  // URL of the item whose Retry was pressed, until it loads.
+  const retriedUrl = useRef(null)
+
+  // Focus after Retry (WCAG 2.4.3): the Retry button disappears when its item
+  // loads, which drops keyboard focus to <body>. When that happens, move focus
+  // to the loaded item instead. If the user has already moved focus elsewhere,
+  // leave it alone.
+  useEffect(() => {
+    const url = retriedUrl.current
+    if (!url || !items.some((item) => item.url === url && item.data)) return
+    retriedUrl.current = null
+    if (document.activeElement === document.body) {
+      listRef.current?.querySelector(`[data-url="${url}"]`)?.focus()
+    }
+  }, [items])
 
   // Early return for an empty list: a sentence instead of an empty <ul>.
   if (items.length === 0) {
@@ -37,7 +54,7 @@ export function RelatedList({ label, kind, items, onSelect }) {
   }
 
   return (
-    <ul aria-label={label} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+    <ul ref={listRef} aria-label={label} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {/* key: the record's URL, React's identity for the item (Angular's trackBy). */}
       {items.map((item) => (
         <li key={item.url}>
@@ -45,11 +62,16 @@ export function RelatedList({ label, kind, items, onSelect }) {
               failed (inline retry for this item only), or still loading. */}
           {item.data ? (
             onSelect ? (
-              <button type="button" className={chip} onClick={() => onSelect(item.url)}>
+              <button
+                type="button"
+                className={chip}
+                data-url={item.url}
+                onClick={() => onSelect(item.url)}
+              >
                 {nameOf(item.data)}
               </button>
             ) : (
-              <Link to={definition.path(idFromUrl(item.url))} className={chip}>
+              <Link to={definition.path(idFromUrl(item.url))} className={chip} data-url={item.url}>
                 {nameOf(item.data)}
               </Link>
             )
@@ -61,7 +83,10 @@ export function RelatedList({ label, kind, items, onSelect }) {
                 variant="ghost"
                 size="lg"
                 aria-label={`Retry loading ${singular}`}
-                onClick={item.retry}
+                onClick={() => {
+                  retriedUrl.current = item.url
+                  item.retry()
+                }}
               >
                 <RotateCw aria-hidden="true" />
                 Retry

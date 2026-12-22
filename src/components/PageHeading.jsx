@@ -20,13 +20,23 @@ export const APP_NAME = 'Star Wars Explorer'
 /**
  * The page's h1, plus title, focus and announcement handling on route changes.
  * @param {{ title: string, children?: import('react').ReactNode, busy?: boolean, className?: string,
- *   headingRef?: import('react').RefObject<HTMLHeadingElement | null> }} props
+ *   headingRef?: import('react').RefObject<HTMLHeadingElement | null>, focusRequest?: number }} props
  *   title: used for document.title, the announcement, and the heading text unless children are given.
  *   children: optional visible heading content when it should differ from `title`.
  *   busy: true while the page is still loading; the announcement waits until it is false.
  *   headingRef lets the page move focus to its heading itself (e.g. after removing an item).
+ *   focusRequest: a counter the page increases to ask for focus (e.g. after
+ *   Try again, whose button disappears once the data arrives). Any value above
+ *   0 also focuses a heading that mounts later, such as the loaded page's.
  */
-export function PageHeading({ title, children, busy = false, className, headingRef }) {
+export function PageHeading({
+  title,
+  children,
+  busy = false,
+  className,
+  headingRef,
+  focusRequest = 0,
+}) {
   // useRef: a mutable box that survives re-renders without causing one; passed
   // as ref={...} it holds the DOM element (like Angular's @ViewChild).
   const ownRef = useRef(null)
@@ -45,9 +55,10 @@ export function PageHeading({ title, children, busy = false, className, headingR
   // location.key is new on every navigation, so focus moves even when the
   // title stays the same (e.g. a new search on the films page: the URL changes,
   // the search form remounts, and its focused button would otherwise vanish).
+  // focusRequest is in the dependencies so each new request focuses again.
   useEffect(() => {
-    if (navigated) ref.current?.focus()
-  }, [navigated, location.key, ref])
+    if (navigated || focusRequest > 0) ref.current?.focus()
+  }, [navigated, location.key, ref, focusRequest])
 
   // Announce only once the page has loaded, so "Loading film" is not read out
   // just before the real title.
