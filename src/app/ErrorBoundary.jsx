@@ -22,9 +22,12 @@ import { TelemetryContext } from '@/telemetry/TelemetryContext'
  * Side effects: reports the error to telemetry and logs it to the console.
  * It stays in the error state until it is remounted (routes.jsx does that on
  * navigation) or the page is reloaded.
- * @param {{ children: import('react').ReactNode, standalone?: boolean }} props
+ * @param {{ children: import('react').ReactNode, standalone?: boolean,
+ *   telemetry?: import('@/telemetry/createTelemetry').Telemetry }} props
  *   standalone: the fallback replaces the whole page (no AppShell around it),
  *   so it brings its own <main> landmark and <h1>.
+ *   telemetry: where to report; needed by the root boundary, which sits outside
+ *   the providers. Defaults to the TelemetryContext.
  */
 export class ErrorBoundary extends Component {
   // Class components can't call hooks, so they read one context through contextType.
@@ -40,8 +43,13 @@ export class ErrorBoundary extends Component {
 
   // Called after the fallback is shown: the place for side effects (reporting).
   componentDidCatch(error, info) {
-    this.context.trackException(error, { source: 'render' })
     console.error('Unhandled rendering error', error, info.componentStack)
+    // A failure to report must never break the fallback (telemetry is optional).
+    try {
+      ;(this.props.telemetry ?? this.context).trackException(error, { source: 'render' })
+    } catch {
+      // Nothing else to do: the error is already logged above.
+    }
   }
 
   render() {

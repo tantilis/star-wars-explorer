@@ -5,6 +5,7 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axeViolations } from '../../test/axe'
+import { createFakeTelemetry } from '../../test/fakeTelemetry'
 import App from './App'
 
 vi.mock('./routes', () => ({
@@ -26,5 +27,28 @@ describe('App root error boundary', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong')
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
     expect(await axeViolations(container, { page: true })).toEqual([])
+  })
+
+  it('reports the crash to telemetry, although it is outside the providers', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const telemetry = createFakeTelemetry()
+    render(<App telemetry={telemetry} />)
+    const reported = telemetry.calls.filter((call) => call.type === 'exception')
+    expect(reported).toHaveLength(1)
+    expect(reported[0].args[0].message).toBe('layout failed')
+    expect(reported[0].args[1]).toEqual({ source: 'render' })
+  })
+
+  it('still shows the fallback when telemetry itself fails', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const broken = {
+      ...createFakeTelemetry(),
+      trackException: () => {
+        throw new Error('telemetry down')
+      },
+    }
+    render(<App telemetry={broken} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong')
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
   })
 })
