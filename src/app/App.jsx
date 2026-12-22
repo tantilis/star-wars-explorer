@@ -4,6 +4,7 @@
 // implementations the rest of the app gets (via AppProviders' defaults).
 import { BrowserRouter } from 'react-router'
 import { AppProviders } from './AppProviders'
+import { ErrorBoundary } from './ErrorBoundary'
 import { AppLayout } from './routes'
 
 /**
@@ -15,10 +16,14 @@ import { AppLayout } from './routes'
 export default function App() {
   return (
     // The router is outermost so everything inside (layout, pages, links) can read the current location.
-    <BrowserRouter>
-      <AppProviders>
-        <AppLayout />
-      </AppProviders>
-    </BrowserRouter>
+    // Root error boundary: catches anything the per-page boundaries can't
+    // (the layout, the shell, the providers), so the user never gets a blank page.
+    <ErrorBoundary standalone>
+      <BrowserRouter>
+        <AppProviders>
+          <AppLayout />
+        </AppProviders>
+      </BrowserRouter>
+    </ErrorBoundary>
   )
 }

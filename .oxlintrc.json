@@ -6,8 +6,8 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   // Rule sets beyond the core: React, oxc's own checks, and Vitest test rules.
   "plugins": ["react", "oxc", "vitest"],
-  // Generated shadcn/ui code and build/coverage output are not ours to lint.
-  "ignorePatterns": ["src/components/ui/**", "dist/**", "coverage/**"],
+  // Build and coverage output are generated, not source.
+  "ignorePatterns": ["dist/**", "coverage/**"],
   "rules": {
     // Hooks only at the top level of components and custom hooks, never in conditions or loops.
     "react/rules-of-hooks": "error",

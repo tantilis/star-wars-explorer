@@ -79,11 +79,14 @@ how the tests swap in fakes.
 - **Open/closed:** `resources/registry.js` describes each kind of record. One generic
   `pages/ResourceDetailPage.jsx` renders people, planets, starships, vehicles and species; a new
   kind or field is a registry entry, not a page change.
-- **Liskov substitution:** every SWAPI record has `url`, `created` and `edited`, so lists, links
-  and favorites accept any of them. The real client and the test fake are interchangeable; the
-  contract tests (`*.contract.test.js`) prove it, as do the two `FavoritesStore` implementations.
-- **Interface segregation:** small contracts: `SwapiClient` has three methods; hooks return only
-  `{ data, isLoading, error, retry }`; components take just the props they render.
+- **Liskov substitution:** every SWAPI record has `url`, `created` and `edited`, so related lists
+  and links accept a record of any kind. Favorites are deliberately narrower: only films and
+  people. The real client and the test fake are interchangeable; the contract tests
+  (`*.contract.test.js`) prove it, as do the two `FavoritesStore` implementations.
+- **Interface segregation:** small contracts: `SwapiClient` has three methods; each hook returns
+  only what its callers use (`useFilms`: `{ films, isLoading, isRetrying, error, retry }`;
+  `useResource`: `{ data, isLoading, isRetrying, error, retry }`; `useResources`:
+  `{ items, isLoading }`); components take just the props they render.
 - **Dependency inversion:** components and hooks depend on the `SwapiClient`, `FavoritesStore`
   and `Telemetry` contracts (JSDoc `@typedef`s), never on `fetch`, `localStorage` or a vendor
   SDK. `app/AppProviders.jsx` picks the implementations.

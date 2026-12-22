@@ -55,4 +55,4 @@ function Button({ className, variant = 'default', size = 'default', asChild = fa
   )
 }
 
-export { Button, buttonVariants }
+export { Button }

@@ -1,7 +1,9 @@
 // Last line of defence (app layer): if a page throws while rendering, show a
 // message and a Reload button instead of a blank screen, and report the error
-// to telemetry. routes.jsx wraps every page in one. Depends on the Telemetry
-// contract through context, never on a vendor SDK.
+// to telemetry. routes.jsx wraps every page in one, and App.jsx wraps the
+// whole app in a standalone one for errors above the pages (layout, shell,
+// providers). Depends on the Telemetry contract through context, never on a
+// vendor SDK; outside the providers that is the silent default.
 //
 // Why a class component: React has no hook for catching render errors. An
 // error boundary must be a class with getDerivedStateFromError and/or
@@ -20,6 +22,9 @@ import { TelemetryContext } from '@/telemetry/TelemetryContext'
  * Side effects: reports the error to telemetry and logs it to the console.
  * It stays in the error state until it is remounted (routes.jsx does that on
  * navigation) or the page is reloaded.
+ * @param {{ children: import('react').ReactNode, standalone?: boolean }} props
+ *   standalone: the fallback replaces the whole page (no AppShell around it),
+ *   so it brings its own <main> landmark and <h1>.
  */
 export class ErrorBoundary extends Component {
   // Class components can't call hooks, so they read one context through contextType.
@@ -42,7 +47,7 @@ export class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children
     // ErrorPanel shows a generic message for errors that aren't API errors.
-    return (
+    const fallback = (
       <div className="flex flex-col gap-4">
         <ErrorPanel error={this.state.error} />
         <div>
@@ -51,6 +56,13 @@ export class ErrorBoundary extends Component {
           </Button>
         </div>
       </div>
+    )
+    if (!this.props.standalone) return fallback
+    return (
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
+        <h1 className="font-heading text-4xl font-black">Star Wars Explorer</h1>
+        {fallback}
+      </main>
     )
   }
 }

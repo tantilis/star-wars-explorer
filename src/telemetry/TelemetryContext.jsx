@@ -1,8 +1,9 @@
 // Supplies Telemetry through React context (telemetry layer). AppProviders
-// provides the configured implementation; FilmsPage, ErrorBoundary and
-// PageViewTracker read it. Without a provider it is silent, so components can
-// be rendered on their own (tests, storybooks) safely. Dependency inversion:
-// callers depend on the Telemetry contract, never on a vendor SDK.
+// provides the configured implementation; FilmsPage, FavoriteToggle,
+// ErrorBoundary and PageViewTracker read it. Without a provider it is silent,
+// so components can be rendered on their own (tests, storybooks) safely.
+// Dependency inversion: callers depend on the Telemetry contract, never on a
+// vendor SDK.
 import { createContext, use } from 'react'
 import { silentTelemetry } from './createTelemetry'
 
