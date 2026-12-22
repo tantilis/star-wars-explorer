@@ -45,7 +45,11 @@ export function CharacterSheet({ person, open, onOpenChange, isLoading, error, o
     // readers, and closes on Escape or an outside click via onOpenChange.
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        className="w-full gap-6 overflow-y-auto sm:max-w-md"
+        // Full screen width on phones, a 448 px panel from sm (640 px) up. The
+        // data-[side=right]: prefix matches the generated sheet's own width
+        // classes, so cn() replaces them (a plain w-full would lose to their
+        // more specific attribute selector and leave the sheet at 3/4 width).
+        className="gap-6 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-md"
         // Runs as the dialog opens, before Radix moves focus inside it, so
         // activeElement is still the button that was clicked.
         onOpenAutoFocus={() => {

@@ -1,9 +1,9 @@
 // End-to-end tests in a real browser against the production build.
 // Projects:
-// - mocked-chromium / mocked-mobile: the API is served from test/fixtures by
-//   page.route, so results are deterministic (these gate CI);
+// - mocked-chromium / mocked-tablet / mocked-mobile: the API is served from
+//   test/fixtures by page.route, so results are deterministic (these gate CI);
 // - live: a few smoke tests against the real swapi.info (proves real-time access).
-// `npm run e2e` runs the two mocked projects; `npm run e2e:live` runs live.
+// `npm run e2e` runs the three mocked projects; `npm run e2e:live` runs live.
 import { defineConfig, devices } from '@playwright/test'
 
 // Vite's preview port, kept apart from the dev server (5173) and Lighthouse (4174).
@@ -39,9 +39,18 @@ export default defineConfig({
     timeout: 120_000, // the build runs first
   },
   projects: [
-    // Desktop and phone (Pixel 7: small viewport, touch, mobile user agent).
-    // Both skip live.spec.js; specs that need a desktop skip themselves on mobile.
+    // Desktop, tablet and phone. All skip live.spec.js; specs that need a desktop
+    // (keyboard, fixed-viewport checks) skip themselves when isMobile is true.
     { name: 'mocked-chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /live/ },
+    // Tablet: iPad (gen 7) is 810 × 1080 with touch, between the sm (640) and
+    // lg (1024) breakpoints. Its preset defaults to WebKit; CI installs only
+    // Chromium, so the same device is emulated in Chromium.
+    {
+      name: 'mocked-tablet',
+      use: { ...devices['iPad (gen 7)'], browserName: 'chromium' },
+      testIgnore: /live/,
+    },
+    // Phone (Pixel 7: 412 × 839, touch, mobile user agent).
     { name: 'mocked-mobile', use: { ...devices['Pixel 7'] }, testIgnore: /live/ },
     // Only live.spec.js, against the real API.
     { name: 'live', use: { ...devices['Desktop Chrome'] }, testMatch: /live\.spec\.js/ },

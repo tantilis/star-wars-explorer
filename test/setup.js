@@ -4,6 +4,9 @@
 // - one MSW server that intercepts every fetch for the whole run; an unmocked
 //   request fails the test, so no test can silently reach the real API;
 // - the few browser APIs and page settings jsdom lacks.
+// jsdom has no layout engine (no media queries, sizes or positions), so Vitest
+// proves behavior and state → re-render; breakpoints and resizing are proven
+// in Playwright (e2e/specs/breakpoints.spec.js, resize.spec.js).
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'

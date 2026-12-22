@@ -25,7 +25,8 @@ test('film card numerals are filled serif letters', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('list', { name: 'Films' }).waitFor()
   // The serif face must actually have loaded (not a fallback).
-  expect(await page.evaluate(() => document.fonts.check('700 48px Cinzel'))).toBe(true)
+  // Fonts load asynchronously (font-display: swap), so wait for it rather than check once.
+  await expect.poll(() => page.evaluate(() => document.fonts.check('700 48px Cinzel'))).toBe(true)
   const numerals = await numeralStyles(page, '[data-episode-numeral]')
   expect(numerals.map((n) => n.text)).toEqual(['I', 'II', 'III', 'IV', 'V', 'VI'])
   for (const n of numerals) {
@@ -35,8 +36,9 @@ test('film card numerals are filled serif letters', async ({ page }) => {
   }
 })
 
-test('the film page numeral is a filled serif letter too', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'the hero numeral is hidden on small screens')
+test('the film page numeral is a filled serif letter too', async ({ page, viewport }) => {
+  // The hero numeral is shown from the sm breakpoint (640 px) up.
+  test.skip(viewport.width < 640, 'the hero numeral is hidden below 640 px')
   // Film 4 is Episode I, the case that looked like an empty box.
   await page.goto('/films/4')
   await page.getByRole('heading', { level: 1, name: 'The Phantom Menace' }).waitFor()

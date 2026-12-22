@@ -20,15 +20,15 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-| Command                             | What it does                                                                            |
-| ----------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm test`                          | Unit, UI and integration tests (Vitest)                                                 |
-| `npm run coverage`                  | The same, with a coverage report in `coverage/`                                         |
-| `npm run e2e`                       | Playwright end-to-end tests against the production build, API mocked (desktop + mobile) |
-| `npm run e2e:live`                  | Playwright smoke tests against the real swapi.info                                      |
-| `npm run lighthouse`                | Lighthouse CI; fails unless the accessibility score is 100                              |
-| `npm run lint`                      | oxlint (React hooks rules, no `dangerouslySetInnerHTML`, …)                             |
-| `npm run build` / `npm run preview` | Production build and a local server for it                                              |
+| Command                             | What it does                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm test`                          | Unit, UI and integration tests (Vitest)                                                       |
+| `npm run coverage`                  | The same, with a coverage report in `coverage/`                                               |
+| `npm run e2e`                       | Playwright end-to-end tests against the production build, API mocked (desktop, tablet, phone) |
+| `npm run e2e:live`                  | Playwright smoke tests against the real swapi.info                                            |
+| `npm run lighthouse`                | Lighthouse CI; fails unless the accessibility score is 100                                    |
+| `npm run lint`                      | oxlint (React hooks rules, no `dangerouslySetInnerHTML`, …)                                   |
+| `npm run build` / `npm run preview` | Production build and a local server for it                                                    |
 
 First Playwright run: `npx playwright install chromium`.
 
@@ -104,12 +104,12 @@ how the tests swap in fakes.
 
 Written test-first. Four layers, all run in CI:
 
-| Layer       | Tool                           | Tests                                            | What it covers                                                                                                                                                                                                                                         |
-| ----------- | ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit        | Vitest                         | 185                                              | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests |
-| UI          | Vitest + Testing Library       | 34                                               | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                   |
-| Integration | Vitest + Testing Library + MSW | 40                                               | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, telemetry     |
-| End-to-end  | Playwright                     | 43 per mocked project (desktop + mobile), 2 live | the built app in Chromium: journeys, errors, accessibility scans, keyboard-only use, reflow/zoom/text spacing, reduced motion, CSP                                                                                                                     |
+| Layer       | Tool                           | Tests                                                  | What it covers                                                                                                                                                                                                                                                                  |
+| ----------- | ------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | Vitest                         | 185                                                    | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests                          |
+| UI          | Vitest + Testing Library       | 34                                                     | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                                            |
+| Integration | Vitest + Testing Library + MSW | 47                                                     | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, live updates without reload, telemetry |
+| End-to-end  | Playwright                     | 73 per mocked project (desktop, tablet, phone), 2 live | the built app in Chromium: journeys, errors, accessibility scans, keyboard-only use, breakpoint matrix, live resize and rotation, live updates, reflow/zoom/text spacing, reduced motion, CSP                                                                                   |
 
 Line coverage is about 98 % (`npm run coverage`). Queries in the tests use roles and labels
 (`getByRole`, `getByLabelText`), which doubles as an accessibility check.
@@ -189,22 +189,50 @@ those belong on the host. For example, for Azure Static Web Apps (`staticwebapp.
 }
 ```
 
-## Responsive design
+## Responsive and reactive design
 
-Tailwind's breakpoint prefixes compile to plain `min-width` media queries:
+**Responsive.** Tailwind's breakpoint prefixes compile to plain `min-width` media queries:
 `sm:` = `@media (width >= 40rem)` (640 px), `md:` = 768 px, `lg:` = 1024 px. The layout is
-mobile-first:
+mobile-first: the base classes are the phone layout and each prefix adds to it from that width up.
 
-| Width     | Films list                               | Film page                                         | Related lists |
-| --------- | ---------------------------------------- | ------------------------------------------------- | ------------- |
-| < 640 px  | one column; search fields stacked        | numeral hidden, facts in one column, tabs wrap    | one column    |
-| ≥ 640 px  | one column; search fields in two columns | large serif episode numeral, facts in two columns | two columns   |
-| ≥ 768 px  | two columns of film cards                | —                                                 | —             |
-| ≥ 1024 px | search fields in one row                 | —                                                 | three columns |
+| Width    | Header                      | Films list                                       | Film page                                                    | Character sheet     | Related lists |
+| -------- | --------------------------- | ------------------------------------------------ | ------------------------------------------------------------ | ------------------- | ------------- |
+| 320–639  | brand, nav wrapped below it | one column of cards; search fields stacked       | facts in one column, numeral hidden, tabs wrap onto new rows | full screen width   | one column    |
+| 640–767  | brand and nav on one row    | one column of cards; search fields in 2 columns  | facts in two columns, large serif episode numeral            | 448 px panel, right | two columns   |
+| 768–1023 | brand and nav on one row    | two columns of cards; search fields in 2 columns | as above                                                     | 448 px panel, right | two columns   |
+| ≥ 1024   | brand and nav on one row    | two columns of cards; search fields in one row   | as above                                                     | 448 px panel, right | three columns |
 
 Two media queries are written by hand in `src/index.css`: `prefers-reduced-motion: reduce` (stops
-all animation) and `forced-colors: active` (system colors for the focus ring and crawl). The
-Playwright mobile project (Pixel 7) and the 320 px reflow tests check the layout.
+all animation; the crawl becomes static text) and `forced-colors: active` (system colors for the
+focus ring and crawl).
+
+**Reactive.** Every user action updates everything that depends on it at once, without a reload:
+starring updates the star, the header count and a polite screen-reader announcement; a search
+updates the result count, the list and the URL together, and Back/Forward restore earlier
+searches; tabs swap their panel in place; Try again replaces an error with data; the crawl button
+pauses and resumes. Resizing the window or rotating a device reflows the layout and keeps what the
+user was doing (open sheet, filters, favorites, scroll position).
+
+Where each behavior is tested:
+
+- **Breakpoints** (`e2e/specs/breakpoints.spec.js`): at 320, 390, 768, 1024 and 1440 px, measured
+  from the real DOM (computed `grid-template-columns` and element boxes): film grid columns,
+  header arrangement, search fields stacked or in a row, facts columns, numeral shown or hidden,
+  every tab fully on screen and above its panel, the sheet's width and position, related-list
+  columns, and no horizontal scrolling on any page.
+- **Live resize and rotation** (`e2e/specs/resize.spec.js`): a desktop window resized 1440 → 390 →
+  1440 with the sheet open, and with a search, a favorite and a scroll target; on the phone and
+  tablet projects, portrait → landscape → portrait. Each step checks the new layout, that state is
+  kept, and that the page never reloaded.
+- **Live updates** (`e2e/specs/reactive.spec.js`, and in jsdom `test/integration/reactive.test.jsx`):
+  the behaviors listed above, each asserting that the page was not reloaded.
+- **Devices:** the whole mocked Playwright suite runs on desktop Chrome, a tablet (iPad gen 7,
+  810 × 1080) and a phone (Pixel 7, 412 × 839).
+- **Reflow, zoom and text spacing** (`e2e/specs/responsive.spec.js`): 320 px, 200 % zoom, WCAG text
+  spacing, 24 × 24 px targets, reduced motion.
+
+jsdom (Vitest) has no layout engine, so it proves state → re-render; layout is proven only in the
+browser.
 
 ## Observability
 
