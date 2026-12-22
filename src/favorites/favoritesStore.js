@@ -6,7 +6,12 @@
 import { z } from 'zod'
 import { favoriteSchema } from './favoritesReducer'
 
-const storedFavorites = z.array(favoriteSchema)
+/** More favorites than there are films and characters (6 + 82); anything bigger was not saved by the app. */
+const MAX_FAVORITES = 500
+/** Characters of stored JSON worth parsing; 500 favorites take well under 100 KB. */
+const MAX_STORED_LENGTH = 100_000
+
+const storedFavorites = z.array(favoriteSchema).max(MAX_FAVORITES)
 
 /**
  * The storage contract, like a C# interface with two methods. Implementations:
@@ -33,7 +38,10 @@ export function createLocalStorageFavoritesStore(storage, key = 'star-wars-explo
       // getItem can throw (storage blocked) and JSON.parse can throw (corrupt
       // text); safeParse rejects a wrong shape. All three end in [].
       try {
-        const parsed = storedFavorites.safeParse(JSON.parse(storage.getItem(key) ?? '[]'))
+        const raw = storage.getItem(key) ?? '[]'
+        // Too big to be ours: don't spend time parsing it.
+        if (raw.length > MAX_STORED_LENGTH) return []
+        const parsed = storedFavorites.safeParse(JSON.parse(raw))
         return parsed.success ? parsed.data : []
       } catch {
         return []

@@ -5,17 +5,35 @@
 // A reducer is a pure function (state, action) => nextState, the same idea as
 // an NgRx/Redux reducer. Being pure, every change is easy to test and replay.
 import { z } from 'zod'
+import { config } from '@/config'
+
+/** Longest name kept; real names are under 40 characters. */
+const MAX_NAME_LENGTH = 200
 
 /**
- * Shape of one favorite. Only films and characters can be favorited, and only
- * https URLs are accepted, so a tampered localStorage value can't inject a
- * `javascript:` link into the page.
+ * A SWAPI film or character URL, e.g. "https://swapi.info/api/films/1": the
+ * API's own base URL, then the kind (captured) and a numeric id.
  */
-export const favoriteSchema = z.object({
-  url: z.url({ protocol: /^https$/ }),
-  kind: z.enum(['films', 'people']),
-  name: z.string().min(1),
-})
+const RECORD_URL = new RegExp(
+  `^${config.apiBaseUrl.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}/(films|people)/\\d+/?$`,
+)
+
+/**
+ * Shape of one favorite. Favorites come back from localStorage, which anyone
+ * can edit, so this is strict: only films and characters, only a URL that is
+ * exactly a SWAPI record of that kind (no other site, no `javascript:` link,
+ * no path tricks), and a name of sensible length.
+ */
+export const favoriteSchema = z
+  .object({
+    url: z.string().regex(RECORD_URL),
+    kind: z.enum(['films', 'people']),
+    name: z.string().min(1).max(MAX_NAME_LENGTH),
+  })
+  // The kind must be the one in the URL, so a link can't claim to be a film.
+  .refine((favorite) => RECORD_URL.exec(favorite.url)?.[1] === favorite.kind, {
+    message: 'The kind does not match the link.',
+  })
 
 /**
  * A starred record. The name is stored so the favorites page needs no request.
