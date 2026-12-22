@@ -5,6 +5,11 @@
 // means zero violations of any impact.
 import axe from 'axe-core'
 
+// axe-core allows one run at a time per document ("Axe is already running").
+// A slow run left over from a timed-out test would make every later call
+// fail, so calls are queued: each starts after the previous one settles.
+let queue = Promise.resolve()
+
 /**
  * Runs axe over part of the document (or all of it) and returns its violations.
  *
@@ -14,7 +19,13 @@ import axe from 'axe-core'
  *   when scanning one component, which can't satisfy them on its own.
  * @returns {Promise<{ rule: string, impact: string, help: string, nodes: string[] }[]>}
  */
-export async function axeViolations(context = document, { page = false } = {}) {
+export function axeViolations(context = document, options = {}) {
+  const run = queue.then(() => runAxe(context, options))
+  queue = run.catch(() => {}) // a failed run must not block the queue
+  return run
+}
+
+async function runAxe(context, { page = false }) {
   const results = await axe.run(context, {
     // WCAG 2.0 / 2.1 / 2.2 levels A and AA, plus axe's best-practice rules.
     runOnly: {

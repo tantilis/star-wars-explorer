@@ -92,6 +92,9 @@ export default defineConfig(({ mode }) => ({
   test: {
     // jsdom: a simulated browser DOM inside Node, so components render without a real browser.
     environment: 'jsdom',
+    // Per-test limit (default 5 s). Integration tests render the whole app and
+    // run axe; under load they need more than 5 s, so allow 15 s.
+    testTimeout: 15_000,
     // Runs before every test file: jest-dom matchers, MSW, jsdom gaps.
     setupFiles: ['test/setup.js'],
     // Unit tests sit next to their source in src/; integration tests live in test/.

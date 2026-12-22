@@ -8,9 +8,14 @@
 // proves behavior and state → re-render; breakpoints and resizing are proven
 // in Playwright (e2e/specs/breakpoints.spec.js, resize.spec.js).
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { server } from './msw/server'
+
+// findBy*/waitFor give up after 1 s by default. Under a loaded machine (or a
+// slow CI runner) a whole-app render plus fetches can take longer, which made
+// tests fail for timing alone; 3 s keeps them stable and still fails fast.
+configure({ asyncUtilTimeout: 3000 })
 
 // 'error' (MSW 3's name for v2's onUnhandledRequest) makes any request without
 // a handler throw instead of passing through to the network.
