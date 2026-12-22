@@ -153,3 +153,30 @@
 .crawl-text[data-paused='true'] {
   animation-play-state: paused;
 }
+
+/* Plain media queries (Tailwind's sm/md/lg prefixes compile to min-width media
+   queries; these two are written by hand).
+
+   Reduced motion: stop every animation and transition, including the shadcn
+   sheet's slide-in. The crawl component also switches to static text. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Windows High Contrast / forced colors: let the system palette win, and keep
+   the gold-only signals (focus ring, crawl text) visible in system colors. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+  .crawl-text {
+    color: CanvasText;
+  }
+}
