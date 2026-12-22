@@ -35,6 +35,12 @@ export function scrollsSideways(page) {
  */
 export function settled(locator) {
   return locator.evaluate((el) =>
-    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+    Promise.all(
+      el
+        .getAnimations({ subtree: true })
+        // Endless animations (e.g. a loading placeholder's pulse) never finish.
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
   )
 }

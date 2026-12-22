@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test'
 import { FilmDetailPage } from '../pages/FilmDetailPage'
 import { FilmsPage } from '../pages/FilmsPage'
 import { axeViolations } from '../support/axe'
+import { settled } from '../support/layout'
 import { mockApi } from '../support/mockApi'
 
 // Every test starts with the API mocked; a test can add its own route on top.
@@ -60,6 +61,9 @@ test('character sheet open', async ({ page }) => {
   await film.goto(1)
   await film.openCharacter('Luke Skywalker')
   await expect(film.sheet).toContainText('172 cm')
+  // Let the sheet and its overlay finish animating in: mid-fade, axe measures
+  // half-transparent colors and reports false contrast failures (seen on WebKit).
+  await settled(page.locator('body'))
   expect(await axeViolations(page)).toEqual([])
 })
 
