@@ -44,8 +44,9 @@ export default defineConfig({
     // (keyboard, fixed-viewport checks) skip themselves when isMobile is true.
     { name: 'mocked-chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /live/ },
     // Tablet: iPad (gen 7) is 810 × 1080 with touch, between the sm (640) and
-    // lg (1024) breakpoints. Its preset defaults to WebKit; CI installs only
-    // Chromium, so the same device is emulated in Chromium.
+    // lg (1024) breakpoints. Its preset defaults to WebKit, which already runs
+    // in mocked-webkit and mocked-mobile-safari; here the same device is
+    // emulated in Chromium, so the tablet layout is covered on Chrome too.
     {
       name: 'mocked-tablet',
       use: { ...devices['iPad (gen 7)'], browserName: 'chromium' },

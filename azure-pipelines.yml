@@ -22,10 +22,15 @@ variables:
   CI: 'true'
 
 steps:
+  # The Node version comes from .nvmrc, as everywhere else (NodeTool can't read
+  # the file itself): this step puts it in a variable the next step reads.
+  - script: echo "##vso[task.setvariable variable=nodeVersion]$(cat .nvmrc)"
+    displayName: Read the Node version from .nvmrc
+
   - task: NodeTool@0
-    displayName: Use Node 22
+    displayName: Use the Node version from .nvmrc
     inputs:
-      versionSpec: '22.x'
+      versionSpec: '$(nodeVersion)'
 
   # Restores npm's cache when package-lock.json is unchanged (the key hashes the file).
   - task: Cache@2
@@ -85,6 +90,8 @@ steps:
       testRunTitle: End-to-end (Playwright)
 
   # lighthouserc.json: serves dist/ on port 4174 and audits four pages.
+  # NO_COLOR in its start command keeps Vite's URL line plain, so the ready check
+  # matches (test/lighthouse.test.js); a busy port fails the step.
   - script: npm run lighthouse
     displayName: Lighthouse accessibility gate (score must be 100)
 
