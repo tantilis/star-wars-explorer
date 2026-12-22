@@ -195,12 +195,12 @@ Tailwind's breakpoint prefixes compile to plain `min-width` media queries:
 `sm:` = `@media (width >= 40rem)` (640 px), `md:` = 768 px, `lg:` = 1024 px. The layout is
 mobile-first:
 
-| Width     | Films list                               | Film page                                          | Related lists |
-| --------- | ---------------------------------------- | -------------------------------------------------- | ------------- |
-| < 640 px  | one column; search fields stacked        | numeral hidden, facts in one column, tabs wrap     | one column    |
-| ≥ 640 px  | one column; search fields in two columns | large serif episode numeral , facts in two columns | two columns   |
-| ≥ 768 px  | two columns of film cards                | —                                                  | —             |
-| ≥ 1024 px | search fields in one row                 | —                                                  | three columns |
+| Width     | Films list                               | Film page                                         | Related lists |
+| --------- | ---------------------------------------- | ------------------------------------------------- | ------------- |
+| < 640 px  | one column; search fields stacked        | numeral hidden, facts in one column, tabs wrap    | one column    |
+| ≥ 640 px  | one column; search fields in two columns | large serif episode numeral, facts in two columns | two columns   |
+| ≥ 768 px  | two columns of film cards                | —                                                 | —             |
+| ≥ 1024 px | search fields in one row                 | —                                                 | three columns |
 
 Two media queries are written by hand in `src/index.css`: `prefers-reduced-motion: reduce` (stops
 all animation) and `forced-colors: active` (system colors for the focus ring and crawl). The
