@@ -28,7 +28,9 @@ export function FilmsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const telemetry = useTelemetry()
   const filters = filtersFromSearchParams(searchParams, currentYear)
-  const filtered = searchParams.toString() !== ''
+  // Normalised from what was understood, so ignored params (?foo=1) don't count.
+  const canonical = filtersToSearchParams(filters).toString()
+  const filtered = canonical !== ''
   const results = films ? applyFilmFilters(films, filters) : []
 
   return (
@@ -49,7 +51,9 @@ export function FilmsPage() {
         initial={filters}
         currentYear={currentYear}
         onSubmit={(next) => {
-          setSearchParams(filtersToSearchParams(next))
+          const params = filtersToSearchParams(next)
+          // An unchanged search adds no history entry (Back stays one press).
+          if (params.toString() !== canonical) setSearchParams(params)
           // Flags only: the search text itself is never sent.
           telemetry.trackEvent('film_search', {
             hasText: next.q !== '',
@@ -57,7 +61,7 @@ export function FilmsPage() {
             sort: next.sort,
           })
         }}
-        onReset={() => setSearchParams({})}
+        onReset={() => filtered && setSearchParams({})}
       />
 
       {isLoading ? (

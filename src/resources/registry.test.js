@@ -57,6 +57,22 @@ describe.each(RESOURCE_KINDS)('registry entry for %s', (kind) => {
   })
 })
 
+describe('film producers', () => {
+  const producers = (producer) =>
+    getDefinition('films')
+      .fields.find((f) => f.label === 'Producers')
+      .value({ ...films[0], producer })
+
+  it('lists each producer', () => {
+    expect(producers('Gary Kurtz, Rick McCallum')).toBe('Gary Kurtz and Rick McCallum')
+  })
+
+  it('shows a dash when there are none, and formats placeholders', () => {
+    expect(producers('')).toBe('—')
+    expect(producers('unknown')).toBe('Unknown')
+  })
+})
+
 describe('getDefinition', () => {
   it('names films by title', () => {
     expect(getDefinition('films').nameOf(films[0])).toBe(films[0].title)

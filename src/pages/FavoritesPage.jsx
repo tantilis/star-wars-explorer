@@ -1,5 +1,6 @@
 // The films and characters the user starred. Names are stored with each
 // favorite, so this page works without any requests.
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/EmptyState'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
@@ -14,11 +15,23 @@ const SECTIONS = [
 
 export function FavoritesPage() {
   const { favorites, clear } = useFavorites()
+  const headingRef = useRef(null)
+  const count = favorites.length
+  const previousCount = useRef(count)
+
+  useEffect(() => {
+    // Unstarring or "Remove all" removes the very button that had focus, which
+    // drops keyboard focus to <body>. Put it on the page heading instead.
+    if (count < previousCount.current && document.activeElement === document.body) {
+      headingRef.current?.focus()
+    }
+    previousCount.current = count
+  }, [count])
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageHeading title="Favorites" />
+        <PageHeading title="Favorites" headingRef={headingRef} />
         {favorites.length > 0 && (
           <Button variant="outline" size="lg" onClick={clear}>
             Remove all favorites

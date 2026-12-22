@@ -29,7 +29,10 @@ export function FilmDetailPage() {
 function FilmDetail({ id }) {
   const films = getDefinition('films')
   const { data: film, isLoading, error, retry } = useResource('films', id)
+  // The selected character outlives the sheet's close animation, so the sheet
+  // never flashes back to "Loading character" while it slides away.
   const [selected, setSelected] = useState(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const character = useResource('people', selected ? idFromUrl(selected) : undefined)
 
   if (error?.isNotFound) return <NotFoundPage />
@@ -100,7 +103,14 @@ function FilmDetail({ id }) {
                 kind={relation.kind}
                 urls={relation.urls(film)}
                 // Characters open in the bio sheet; everything else links to its page.
-                onSelect={relation.kind === 'people' ? setSelected : undefined}
+                onSelect={
+                  relation.kind === 'people'
+                    ? (url) => {
+                        setSelected(url)
+                        setSheetOpen(true)
+                      }
+                    : undefined
+                }
               />
             </TabsContent>
           ))}
@@ -108,8 +118,8 @@ function FilmDetail({ id }) {
       </section>
 
       <CharacterSheet
-        open={selected !== null}
-        onOpenChange={(open) => !open && setSelected(null)}
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
         person={character.data}
         isLoading={character.isLoading}
         error={character.error}

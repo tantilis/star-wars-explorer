@@ -8,8 +8,6 @@ on the detail page; a character bio in a side sheet, plus full pages for every c
 starship, vehicle and species. Favorites persist between visits, and the film search is a
 validated form whose filters live in the URL.
 
-**Live sandbox:** _link added after the CodeSandbox import_
-
 All data is fetched live at runtime from `https://swapi.info/api` (e.g. `/films`, `/people/1`).
 Nothing is bundled or hard-coded; mocks exist only in the tests.
 
@@ -256,7 +254,7 @@ architecture, SOLID structure and test strategy specified up front.
 ## What I'd do next
 
 - Performance: split the detail routes into lazy-loaded chunks and prefetch a film's characters on
-  hover (Lighthouse performance is 57–87 on a throttled mobile profile; accessibility and best
+  hover (Lighthouse performance is 65–87 on a throttled mobile profile; accessibility and best
   practices are 100).
 - A screen-reader pass with NVDA and VoiceOver.
 - Host-level security headers (above) on the chosen host, and visual regression snapshots in CI.

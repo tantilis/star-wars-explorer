@@ -14,6 +14,8 @@ describe('Telemetry', () => {
     await user.click(await screen.findByRole('link', { name: 'A New Hope' }))
     await screen.findByRole('heading', { level: 1, name: 'A New Hope' })
     expect(telemetry.of('pageView').map(([, path]) => path)).toEqual(['/', '/films/1'])
+    // Named by route, not by document.title (which still reads "Loading…" at this point).
+    expect(telemetry.of('pageView').map(([name]) => name)).toEqual(['/', '/films/:id'])
   })
 
   it('tracks a failed request as an exception with its URL and kind', async () => {
@@ -45,7 +47,7 @@ describe('Telemetry', () => {
   it('tracks favorites and searches as events, without the search text', async () => {
     const telemetry = createFakeTelemetry()
     const { user } = renderWithProviders(null, { telemetry })
-    await user.click(await screen.findByRole('button', { name: 'Add A New Hope to favorites' }))
+    await user.click(await screen.findByRole('button', { name: 'Favorite A New Hope' }))
     await user.type(screen.getByLabelText('Title, director or producer'), 'hope{Enter}')
     expect(telemetry.of('event')).toEqual([
       ['favorite_toggled', { kind: 'films', added: true }],

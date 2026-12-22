@@ -19,8 +19,18 @@ describe('FilmCard', () => {
     expect(screen.getByText('Episode IV')).toBeInTheDocument()
     expect(screen.getByText('George Lucas')).toBeInTheDocument()
     expect(screen.getByText('1977')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add A New Hope to favorites' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Favorite A New Hope' })).toBeInTheDocument()
     expect(await axeViolations(container)).toEqual([])
+  })
+
+  it('shows readable text for unknown director and date', () => {
+    renderUi(
+      <ul>
+        <FilmCard film={{ ...hope, director: '', release_date: 'unknown' }} />
+      </ul>,
+    )
+    const facts = screen.getAllByRole('definition').map((dd) => dd.textContent)
+    expect(facts).toEqual(['—', 'Unknown'])
   })
 })
 

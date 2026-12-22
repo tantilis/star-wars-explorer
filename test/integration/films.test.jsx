@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
+import { useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { AppLayout } from '@/app/routes'
 import { axeViolations } from '../axe'
 import { server } from '../msw/server'
 import { swapiUrl } from '../msw/handlers'
@@ -76,6 +78,30 @@ describe('Films page', () => {
     expect(titles()).toEqual(['The Phantom Menace', 'Attack of the Clones', 'Revenge of the Sith'])
     expect(screen.getByLabelText('Title, director or producer')).toHaveValue('lucas')
     expect(screen.getByLabelText('Order')).toHaveValue('release')
+  })
+
+  it('ignores hand-edited parameters it cannot use', async () => {
+    renderWithProviders(null, { route: '/?from=abc&foo=1' })
+    await screen.findByRole('list', { name: 'Films' })
+    expect(screen.getByRole('status')).toHaveTextContent('6 films')
+    expect(screen.getByRole('status')).not.toHaveTextContent('match')
+  })
+
+  it('does not add a history entry when the search has not changed', async () => {
+    function HistoryLength() {
+      return <output aria-label="history">{useLocation().key}</output>
+    }
+    const { user } = renderWithProviders(
+      <>
+        <AppLayout />
+        <HistoryLength />
+      </>,
+      { route: '/?q=hope' },
+    )
+    await screen.findByRole('list', { name: 'Films' })
+    const before = screen.getByLabelText('history').textContent
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    expect(screen.getByLabelText('history')).toHaveTextContent(before)
   })
 
   it('resets the filters', async () => {

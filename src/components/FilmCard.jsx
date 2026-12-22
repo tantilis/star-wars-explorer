@@ -1,10 +1,15 @@
 // One film in the films list: a large episode numeral, the title (the link),
 // director and release year, and a favorite star.
 import { Link } from 'react-router'
-import { toRoman } from '@/domain/format'
+import { formatValue, toRoman } from '@/domain/format'
 import { idFromUrl } from '@/domain/ids'
 import { getDefinition } from '@/resources/registry'
 import { FavoriteToggle } from './FavoriteToggle'
+
+/** "1977-05-25" → "1977"; anything else (e.g. "unknown") is formatted as-is. */
+function releaseYear(date) {
+  return /^\d{4}-/.test(date) ? date.slice(0, 4) : formatValue(date)
+}
 
 /** @param {{ film: import('@/domain/types').Film }} props */
 export function FilmCard({ film }) {
@@ -32,9 +37,9 @@ export function FilmCard({ film }) {
         </h2>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
           <dt className="text-muted-foreground">Director</dt>
-          <dd>{film.director}</dd>
+          <dd>{formatValue(film.director)}</dd>
           <dt className="text-muted-foreground">Released</dt>
-          <dd>{film.release_date.slice(0, 4)}</dd>
+          <dd>{releaseYear(film.release_date)}</dd>
         </dl>
       </div>
       <FavoriteToggle

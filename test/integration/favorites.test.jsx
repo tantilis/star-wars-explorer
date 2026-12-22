@@ -1,6 +1,10 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { createLocalStorageFavoritesStore } from '@/favorites/favoritesStore'
+import {
+  createLocalStorageFavoritesStore,
+  createMemoryFavoritesStore,
+} from '@/favorites/favoritesStore'
+import { films } from '../fixtures'
 import { axeViolations } from '../axe'
 import { renderWithProviders } from '../renderWithProviders'
 
@@ -9,16 +13,12 @@ describe('Favorites', () => {
     localStorage.clear()
     const store = createLocalStorageFavoritesStore(localStorage)
     const first = renderWithProviders(null, { favoritesStore: store })
-    await first.user.click(
-      await screen.findByRole('button', { name: 'Add A New Hope to favorites' }),
-    )
+    await first.user.click(await screen.findByRole('button', { name: 'Favorite A New Hope' }))
     expect(screen.getByRole('link', { name: 'Favorites (1)' })).toBeInTheDocument()
 
     await first.user.click(screen.getByRole('link', { name: 'A New Hope' }))
     await first.user.click(await screen.findByRole('button', { name: 'Luke Skywalker' }))
-    await first.user.click(
-      await screen.findByRole('button', { name: 'Add Luke Skywalker to favorites' }),
-    )
+    await first.user.click(await screen.findByRole('button', { name: 'Favorite Luke Skywalker' }))
     first.unmount()
 
     // A fresh app reading the same storage: like reloading the page.
@@ -37,10 +37,22 @@ describe('Favorites', () => {
     expect(await axeViolations(document, { page: true })).toEqual([])
   })
 
-  it('removes favorites and explains the empty page', async () => {
-    const { user } = renderWithProviders(null, { route: '/favorites' })
+  it('removes favorites without losing keyboard focus, then explains the empty page', async () => {
+    const favoritesStore = createMemoryFavoritesStore([
+      { url: films[0].url, kind: 'films', name: 'A New Hope' },
+      { url: films[1].url, kind: 'films', name: 'The Empire Strikes Back' },
+    ])
+    const { user } = renderWithProviders(null, { route: '/favorites', favoritesStore })
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Favorites' })
+
+    // Unstarring removes the item (and its button); focus goes to the heading, not <body>.
+    await user.click(screen.getByRole('button', { name: /A New Hope/ }))
+    expect(screen.queryByRole('link', { name: 'A New Hope' })).toBeNull()
+    expect(heading).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Remove all favorites' }))
     expect(await screen.findByText('No favorites yet')).toBeInTheDocument()
+    expect(heading).toHaveFocus()
     expect(await axeViolations(document, { page: true })).toEqual([])
-    expect(user).toBeDefined()
   })
 })

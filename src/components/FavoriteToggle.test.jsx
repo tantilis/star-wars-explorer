@@ -10,14 +10,15 @@ const hope = { url: 'https://swapi.info/api/films/1', kind: 'films', name: 'A Ne
 describe('FavoriteToggle', () => {
   it('is a toggle button that adds and removes a favorite', async () => {
     const { container, store } = renderUi(<FavoriteToggle favorite={hope} />)
-    const button = screen.getByRole('button', { name: 'Add A New Hope to favorites' })
+    // One fixed name; the state is carried by aria-pressed alone (so screen
+    // readers don't hear it twice).
+    const button = screen.getByRole('button', { name: 'Favorite A New Hope' })
     expect(button).toHaveAttribute('aria-pressed', 'false')
 
     await userEvent.click(button)
     expect(store.load()).toEqual([hope])
-    expect(
-      screen.getByRole('button', { name: 'Remove A New Hope from favorites' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    expect(button).toHaveAccessibleName('Favorite A New Hope')
+    expect(button).toHaveAttribute('aria-pressed', 'true')
     expect(await axeViolations(container)).toEqual([])
   })
 

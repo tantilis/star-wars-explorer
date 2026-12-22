@@ -5,7 +5,7 @@
 // principle): supporting another kind, or showing another field, means editing
 // an entry here, never the pages themselves.
 import { Car, Clapperboard, Dna, Globe2, Rocket, UserRound } from 'lucide-react'
-import { formatDate, formatList, formatNumber, formatValue, toRoman } from '@/domain/format'
+import { EMPTY, formatDate, formatList, formatNumber, formatValue, toRoman } from '@/domain/format'
 
 /**
  * A labelled fact about a record; `value` returns display-ready text.
@@ -77,7 +77,13 @@ export const registry = {
     fields: [
       { label: 'Episode', value: (f) => toRoman(f.episode_id) },
       { label: 'Director', value: (f) => formatValue(f.director) },
-      { label: 'Producers', value: (f) => formatList(f.producer.split(/,\s*/).filter(Boolean)) },
+      {
+        label: 'Producers',
+        value: (f) => {
+          const names = f.producer.split(/,\s*/).filter(Boolean)
+          return names.length ? formatList(names.map(formatValue)) : EMPTY
+        },
+      },
       { label: 'Released', value: (f) => formatDate(f.release_date) },
     ],
     relations: [

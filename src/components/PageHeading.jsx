@@ -7,18 +7,22 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 import { useAnnounce } from '@/a11y/Announcer'
+import { useHasNavigated } from '@/a11y/NavigationState'
 import { cn } from '@/lib/utils'
 
 export const APP_NAME = 'Star Wars Explorer'
 
-/** @param {{ title: string, children?: import('react').ReactNode, busy?: boolean, className?: string }} props */
-export function PageHeading({ title, children, busy = false, className }) {
-  const ref = useRef(null)
+/**
+ * @param {{ title: string, children?: import('react').ReactNode, busy?: boolean, className?: string,
+ *   headingRef?: import('react').RefObject<HTMLHeadingElement | null> }} props
+ *   headingRef lets the page move focus to its heading itself (e.g. after removing an item).
+ */
+export function PageHeading({ title, children, busy = false, className, headingRef }) {
+  const ownRef = useRef(null)
+  const ref = headingRef ?? ownRef
   const location = useLocation()
   const announce = useAnnounce()
-  // React Router gives the first entry the key "default"; any later key means
-  // the user navigated inside the app.
-  const navigated = location.key !== 'default'
+  const navigated = useHasNavigated()
 
   useEffect(() => {
     document.title = `${title} — ${APP_NAME}`
@@ -26,7 +30,7 @@ export function PageHeading({ title, children, busy = false, className }) {
 
   useEffect(() => {
     if (navigated) ref.current?.focus()
-  }, [navigated, location.key])
+  }, [navigated, location.key, ref])
 
   useEffect(() => {
     if (navigated && !busy) announce(title)

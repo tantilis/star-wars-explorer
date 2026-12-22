@@ -1,5 +1,6 @@
-// A star button that adds or removes a favorite. It's a toggle button
-// (aria-pressed), and its name says exactly what pressing it will do.
+// A star button that adds or removes a favorite. It's a toggle button: a fixed
+// name ("Favorite A New Hope") and aria-pressed for the state, so screen
+// readers say "Favorite A New Hope, toggle button, pressed".
 import { Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useFavorites } from '@/favorites/FavoritesContext'
@@ -17,9 +18,7 @@ export function FavoriteToggle({ favorite, className }) {
       variant="ghost"
       size="icon"
       aria-pressed={on}
-      aria-label={
-        on ? `Remove ${favorite.name} from favorites` : `Add ${favorite.name} to favorites`
-      }
+      aria-label={`Favorite ${favorite.name}`}
       onClick={() => {
         toggle(favorite)
         telemetry.trackEvent('favorite_toggled', { kind: favorite.kind, added: !on })

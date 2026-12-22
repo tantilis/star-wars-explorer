@@ -1,6 +1,7 @@
 // The route table, inside the app shell. Each page gets its own error boundary
 // (reset on navigation via the key) so one broken page never takes down the app.
 import { Route, Routes, useLocation } from 'react-router'
+import { NavigationStateProvider } from '@/a11y/NavigationState'
 import { AppShell } from '@/components/AppShell'
 import { FavoritesPage } from '@/pages/FavoritesPage'
 import { FilmDetailPage } from '@/pages/FilmDetailPage'
@@ -26,11 +27,13 @@ export function AppRoutes() {
 export function AppLayout() {
   const location = useLocation()
   return (
-    <AppShell>
-      <ErrorBoundary key={location.pathname}>
-        <AppRoutes />
-      </ErrorBoundary>
-      <PageViewTracker />
-    </AppShell>
+    <NavigationStateProvider>
+      <AppShell>
+        <ErrorBoundary key={location.pathname}>
+          <AppRoutes />
+        </ErrorBoundary>
+        <PageViewTracker />
+      </AppShell>
+    </NavigationStateProvider>
   )
 }

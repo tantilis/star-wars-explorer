@@ -71,7 +71,7 @@ test('favorites, empty and with items', async ({ page }) => {
   expect(await axeViolations(page)).toEqual([])
 
   await new FilmsPage(page).goto()
-  await page.getByRole('button', { name: 'Add A New Hope to favorites' }).click()
+  await page.getByRole('button', { name: 'Favorite A New Hope' }).click()
   await page.getByRole('link', { name: 'Favorites (1)' }).click()
   await expect(page.getByRole('list', { name: 'Favorite films' })).toBeVisible()
   expect(await axeViolations(page)).toEqual([])

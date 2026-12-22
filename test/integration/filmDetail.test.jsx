@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { AppLayout } from '@/app/routes'
 import { films } from '../fixtures'
@@ -38,6 +38,25 @@ describe('Film detail', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(luke).toHaveFocus()
+  })
+
+  it('moves focus to the heading on Back to the first page too', async () => {
+    function BackButton() {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate(-1)}>Back</button>
+    }
+    const { user } = renderWithProviders(
+      <>
+        <AppLayout />
+        <BackButton />
+      </>,
+    )
+    await user.click(await screen.findByRole('link', { name: 'A New Hope' }))
+    await screen.findByRole('heading', { level: 1, name: 'A New Hope' })
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    const heading = await screen.findByRole('heading', { level: 1, name: 'The films' })
+    await waitFor(() => expect(heading).toHaveFocus())
   })
 
   it('opens the full profile from the bio, with a homeworld link', async () => {

@@ -27,7 +27,7 @@ export class FilmsPage {
 
   favoriteButton(title) {
     return this.page.getByRole('button', {
-      name: new RegExp(`(Add|Remove) ${title} (to|from) favorites`),
+      name: `Favorite ${title}`,
     })
   }
 }
