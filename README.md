@@ -259,7 +259,7 @@ without touching the app.
 
 - **GitHub Actions** (`.github/workflows/ci.yml`, the running CI): install with `npm ci`, lint,
   formatting check, `npm audit`, unit/UI/integration tests with coverage, build, Playwright
-  (mocked, desktop and mobile), the Lighthouse accessibility gate, then the live-API smoke tests
+  (mocked, desktop, tablet and phone), the Lighthouse accessibility gate, then the live-API smoke tests
   (non-blocking). Reports are uploaded as artifacts.
 - **Azure DevOps** (`azure-pipelines.yml`): the same steps, publishing JUnit test results,
   Cobertura coverage, the Playwright report and `dist/` as pipeline artifacts. It was validated
