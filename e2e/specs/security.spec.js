@@ -44,6 +44,7 @@ test('the production build writes nothing to the console', async ({ page }) => {
   // Telemetry logs to the console only on the dev server; a production build
   // without a connection string is silent. Any other console output (warnings,
   // errors) on a normal journey would also be a defect.
+  await mockApi(page)
   const messages = []
   page.on('console', (message) => {
     // WebKit itself reports the <link rel="preconnect"> in index.html; not the app's output.
