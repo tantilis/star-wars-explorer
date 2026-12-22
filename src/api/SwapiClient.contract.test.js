@@ -1,6 +1,8 @@
-// Contract test: in JavaScript nothing checks at compile time that the real
-// client and the test fake both implement SwapiClient, so this test does it.
-// Either can be injected anywhere a SwapiClient is expected (Liskov).
+// Contract test (api layer): in JavaScript nothing checks at compile time that
+// the real client and the test fake both implement SwapiClient, so this test
+// does it. Either can be injected anywhere a SwapiClient is expected (Liskov).
+// The HTTP client runs against MSW, which serves the captured fixtures; the
+// FakeSwapiClient reads the same fixtures directly.
 import { describe, expect, it } from 'vitest'
 import { filmListSchema, schemas } from '@/domain/schemas'
 import { FakeSwapiClient } from '../../test/fakeSwapiClient'
@@ -11,12 +13,15 @@ import { SWAPI_CLIENT_METHODS } from './SwapiClient'
 const missingMethods = (client) =>
   SWAPI_CLIENT_METHODS.filter((name) => typeof client?.[name] !== 'function')
 
+// The checker itself catches a client with missing methods.
 describe('missingMethods (the contract check itself)', () => {
   it('flags an object without the methods', () => {
     expect(missingMethods({ getFilms: () => {} })).toEqual(['getResource', 'getByUrl'])
   })
 })
 
+// Both implementations have every method, resolve to schema-valid data, and
+// report a missing record the same way.
 describe.each([
   ['createHttpSwapiClient', () => createHttpSwapiClient()],
   ['FakeSwapiClient', () => new FakeSwapiClient()],

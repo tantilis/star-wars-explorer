@@ -3,16 +3,20 @@
 # the mocked Playwright suite (including the accessibility specs) and the
 # Lighthouse accessibility gate. The live-API smoke tests run last and don't
 # block (swapi.info is a third-party service we don't control).
+# azure-pipelines.yml runs the same steps on Azure DevOps.
 name: CI
 
+# Run on pushes to main and on every pull request (whatever its target).
 on:
   push:
     branches: [main]
   pull_request:
 
+# Least privilege: the job's GITHUB_TOKEN can only read the repository.
 permissions:
   contents: read
 
+# A newer push to the same branch cancels the run still in progress for it.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -20,6 +24,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Fail a hung run (e.g. a server that never starts) instead of waiting for GitHub's 6-hour limit.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          # Cache npm's download cache, keyed on package-lock.json.
           cache: npm
 
       - name: Install (exactly what the lockfile says)
@@ -38,29 +44,36 @@ jobs:
       - name: Check formatting
         run: npx prettier --check .
 
+      # Fails only on known high or critical vulnerabilities.
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
+      # Vitest with coverage, plus a JUnit report in test-results/.
       - name: Unit, UI and integration tests with coverage
         run: npm run test:ci
 
       - name: Build
         run: npm run build
 
+      # Chromium only, with the OS libraries it needs (--with-deps).
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
+      # Playwright's webServer builds and serves the app itself (playwright.config.js).
       - name: End-to-end tests (mocked API, desktop and mobile)
         run: npm run e2e
 
+      # lighthouserc.json: serves dist/ on port 4174 and audits four pages.
       - name: Lighthouse accessibility gate (score must be 100)
         run: npm run lighthouse
 
       - name: Live API smoke tests (non-blocking)
         run: npm run e2e:live
+        # Reported, but a failure here doesn't fail the run.
         continue-on-error: true
 
       - name: Upload reports
+        # Also after a failed step, so the reports explaining the failure are kept.
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:

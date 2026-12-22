@@ -1,5 +1,7 @@
 // Smoke tests against the real swapi.info: proves real-time access end to end.
-// Not mocked, so they depend on the network (non-blocking in CI).
+// Not mocked: the production build calls the live API. Only the "live"
+// Playwright project runs this file, and CI doesn't fail on it, because the
+// service and the network are outside our control. Long timeouts for the same reason.
 import { expect, test } from '@playwright/test'
 
 test('the real API lists six films', async ({ page }) => {

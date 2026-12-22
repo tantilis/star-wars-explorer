@@ -1,7 +1,9 @@
 # Weekly dependency updates for npm packages and GitHub Actions, grouped so
-# minor/patch bumps arrive as one pull request.
+# minor/patch bumps arrive as one pull request. Major versions still come one
+# per pull request, since they may need code changes.
 version: 2
 updates:
+  # npm packages from package.json / package-lock.json at the repository root.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -9,6 +11,7 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+  # The `uses:` versions in .github/workflows (directory / means the repository root).
   - package-ecosystem: github-actions
     directory: /
     schedule:

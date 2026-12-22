@@ -1,3 +1,4 @@
+// Generated shadcn/ui primitive (Tailwind); kept as generated, not hand-edited.
 import * as React from "react"
 import { cva,                   } from "class-variance-authority"
 import { cn } from "cn"

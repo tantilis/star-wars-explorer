@@ -1,9 +1,12 @@
+// Unit tests for the query defaults (hooks layer). No API involved: the retry
+// function is called directly with hand-made errors.
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/api/errors'
 import { defaultQueryOptions } from './queryClient'
 
 const retry = defaultQueryOptions.retry
 
+// Only transient ApiErrors are retried, and at most twice.
 describe('defaultQueryOptions.retry', () => {
   it('retries transient failures up to twice', () => {
     const offline = new ApiError('network', 'u')
@@ -25,6 +28,7 @@ describe('defaultQueryOptions.retry', () => {
   })
 })
 
+// SWAPI data is cached for the session and released after 30 idle minutes.
 describe('defaultQueryOptions caching', () => {
   it('treats SWAPI data as never stale and keeps it for 30 minutes', () => {
     expect(defaultQueryOptions.staleTime).toBe(Infinity)

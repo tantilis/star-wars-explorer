@@ -1,5 +1,7 @@
 // Keyboard-only use: everything reachable with Tab / Enter / Escape, with a
 // visible focus indicator, and focus managed on navigation and in the sheet.
+// The API is served from test/fixtures by Playwright's page.route
+// (support/mockApi.js), against the production build.
 import { expect, test } from '@playwright/test'
 import { mockApi } from '../support/mockApi'
 
@@ -8,7 +10,10 @@ test.beforeEach(async ({ page, isMobile }) => {
   await mockApi(page)
 })
 
-/** Press Tab until the element with this accessible name is focused. */
+/**
+ * Press Tab until the given locator's element is focused; fails after `max`
+ * presses, which means the element is not reachable by keyboard.
+ */
 async function tabTo(page, locator, max = 60) {
   for (let i = 0; i < max; i++) {
     await page.keyboard.press('Tab')
@@ -46,6 +51,7 @@ test('list → film → character sheet → full profile using only the keyboard
   await expect(page.getByRole('heading', { level: 1, name: 'Luke Skywalker' })).toBeFocused()
 })
 
+// Checks the computed outline of the first 12 Tab stops (WCAG 2.4.7 focus visible).
 test('focus is always visible', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('list', { name: 'Films' }).waitFor()

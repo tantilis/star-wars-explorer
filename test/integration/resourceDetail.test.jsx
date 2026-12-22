@@ -1,9 +1,14 @@
+// Integration tests for the generic resource page (pages/ResourceDetailPage),
+// which renders every non-film kind from resources/registry.js. The whole app
+// is rendered; MSW answers fetch from the fixtures.
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axeViolations } from '../axe'
 import { renderWithProviders } from '../renderWithProviders'
 
+// Each kind shows its name, its registry-defined facts (formatted), the page title and related links.
 describe('Resource pages', () => {
+  // One row per kind: route, expected name, a fact label and its formatted value.
   it.each([
     ['/people/1', 'Luke Skywalker', 'Height', '172 cm'],
     ['/planets/1', 'Tatooine', 'Population', '200,000'],

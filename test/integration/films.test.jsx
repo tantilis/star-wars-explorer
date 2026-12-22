@@ -1,3 +1,7 @@
+// Integration tests for the films list (pages/FilmsPage): ordering, the search
+// form and its validation, filters kept in the URL, loading and error states.
+// The whole app is rendered; MSW answers fetch, and the error test overrides
+// the films route with server.use.
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { useLocation } from 'react-router'
@@ -8,11 +12,13 @@ import { server } from '../msw/server'
 import { swapiUrl } from '../msw/handlers'
 import { renderWithProviders } from '../renderWithProviders'
 
+/** The film titles currently listed, in display order. */
 const titles = () =>
   within(screen.getByRole('list', { name: 'Films' }))
     .getAllByRole('heading')
     .map((h) => h.textContent)
 
+// The list shows the right films in the right order, and search state lives in the URL.
 describe('Films page', () => {
   it('lists all six films in episode order', async () => {
     renderWithProviders(null)
@@ -88,6 +94,8 @@ describe('Films page', () => {
   })
 
   it('does not add a history entry when the search has not changed', async () => {
+    // Shows location.key, which changes on every history entry; an unchanged key
+    // after Search means no new entry was pushed.
     function HistoryLength() {
       return <output aria-label="history">{useLocation().key}</output>
     }
@@ -129,6 +137,7 @@ describe('Films page', () => {
     expect(alert).toHaveTextContent('The films could not be loaded')
     expect(await axeViolations(document, { page: true })).toEqual([])
 
+    // Back to the working handlers, then the retry button should recover.
     server.resetHandlers()
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('list', { name: 'Films' })).toBeInTheDocument()

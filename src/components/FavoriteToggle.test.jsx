@@ -1,3 +1,7 @@
+// Component tests for the favorite star. Layer: components.
+// Rendered alone with renderUi: a MemoryRouter plus an in-memory FavoritesStore.
+// No API fake is needed: components never fetch, and this one takes no API data.
+// axeViolations runs axe-core accessibility checks on the rendered output.
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -7,6 +11,7 @@ import { FavoriteToggle } from './FavoriteToggle'
 
 const hope = { url: 'https://swapi.info/api/films/1', kind: 'films', name: 'A New Hope' }
 
+// The star is a toggle button that adds/removes the favorite, by mouse and keyboard.
 describe('FavoriteToggle', () => {
   it('is a toggle button that adds and removes a favorite', async () => {
     const { container, store } = renderUi(<FavoriteToggle favorite={hope} />)

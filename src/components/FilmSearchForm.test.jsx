@@ -1,3 +1,7 @@
+// Component tests for the films search form. Layer: components.
+// Rendered alone with renderUi: a MemoryRouter plus an in-memory FavoritesStore.
+// No API fake is needed: components never fetch, and this one takes no API data.
+// axeViolations runs axe-core accessibility checks on the rendered output.
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -6,6 +10,7 @@ import { axeViolations } from '../../test/axe'
 import { renderUi } from '../../test/renderUi'
 import { FilmSearchForm } from './FilmSearchForm'
 
+// Renders the form with spy callbacks; currentYear is fixed so messages are predictable.
 function setup(initial = defaultFilmFilters) {
   const onSubmit = vi.fn()
   const onReset = vi.fn()
@@ -15,6 +20,7 @@ function setup(initial = defaultFilmFilters) {
   return { onSubmit, onReset, ...view }
 }
 
+// Labels, valid submits, accessible error handling (summary, aria, focus) and reset.
 describe('FilmSearchForm', () => {
   it('has visible labels on every control', async () => {
     const { container } = setup()

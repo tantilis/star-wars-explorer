@@ -1,20 +1,28 @@
-// Global test setup for Vitest.
-// - jest-dom matchers (toBeInTheDocument, ...)
-// - MSW intercepts every fetch; an unmocked request fails the test, so no
-//   test can silently reach the real API.
+// Global test setup for Vitest, loaded before every test file (vite.config.js
+// `test.setupFiles`). Test infrastructure, not an app layer. It wires up:
+// - jest-dom matchers (toBeInTheDocument, toHaveFocus, ...) on Vitest's expect;
+// - one MSW server that intercepts every fetch for the whole run; an unmocked
+//   request fails the test, so no test can silently reach the real API;
+// - the few browser APIs and page settings jsdom lacks.
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { server } from './msw/server'
 
+// 'error' (MSW 3's name for v2's onUnhandledRequest) makes any request without
+// a handler throw instead of passing through to the network.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
+  // Vitest globals are off, so Testing Library can't register its automatic
+  // unmount; do it here so each test starts with an empty document.
   cleanup()
+  // Drop handlers a test added with server.use(...), back to the defaults.
   server.resetHandlers()
 })
 afterAll(() => server.close())
 
-// jsdom has no matchMedia; default to "no preference" (tests can override it).
+// jsdom has no matchMedia (used for prefers-reduced-motion); default to
+// "no preference" (tests can override it).
 if (!window.matchMedia) {
   window.matchMedia = (query) => ({
     matches: false,
@@ -28,6 +36,7 @@ if (!window.matchMedia) {
   })
 }
 
-// Mirror index.html, which sets these for the real page.
+// Mirror index.html, which sets these for the real page: axe checks the lang,
+// and the title is what a page shows before PageHeading replaces it.
 document.documentElement.lang = 'en'
 document.title = 'Star Wars Explorer'

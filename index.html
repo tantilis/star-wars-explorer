@@ -1,17 +1,27 @@
 <!doctype html>
+<!-- The single HTML page of this single-page app. Vite serves it in development
+     and rewrites it for the build. The production build also injects a
+     Content-Security-Policy and a no-referrer <meta> at the top of <head>
+     (see contentSecurityPolicy in vite.config.js). -->
+<!-- lang lets screen readers pick the right voice; class="dark" turns on
+     shadcn's dark variants (the app has only a dark theme). -->
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Size the page to the device, and allow zooming (WCAG 1.4.4). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
       content="Browse the Star Wars films, their opening crawls, characters, planets, starships, vehicles and species, live from the Star Wars API."
     />
+    <!-- Browser UI colour on mobile; matches --background in src/index.css. -->
     <meta name="theme-color" content="#05070f" />
+    <!-- The starting title; each page then sets its own (see PageHeading). -->
     <title>Star Wars Explorer</title>
   </head>
   <body>
+    <!-- React renders the whole app into this element (src/main.jsx). -->
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

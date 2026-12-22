@@ -1,9 +1,14 @@
+// Tests for the useResource hook (hooks layer), rendered with renderHook.
+// The API is faked with a FakeSwapiClient (in-memory fixtures) injected through
+// context by hookWrapper, which also gives each test a fresh QueryClient with
+// retries off. client.calls records each request so tests can count them.
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { FakeSwapiClient } from '../../test/fakeSwapiClient'
 import { hookWrapper } from '../../test/hookWrapper'
 import { useResource } from './useResource'
 
+// Loading by kind and id, request de-duplication, not-found, and the disabled state.
 describe('useResource', () => {
   it('loads one record by kind and id', async () => {
     const client = new FakeSwapiClient()

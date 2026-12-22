@@ -1,3 +1,6 @@
+// Integration tests for the telemetry/ layer: what the app reports through the
+// Telemetry contract. A recording fake (createFakeTelemetry) is injected
+// through AppProviders; MSW answers fetch, with server.use to force a failure.
 import { screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
@@ -7,6 +10,7 @@ import { server } from '../msw/server'
 import { swapiUrl } from '../msw/handlers'
 import { renderWithProviders } from '../renderWithProviders'
 
+// Page views, API and render errors, and user events are tracked, with no personal data.
 describe('Telemetry', () => {
   it('tracks a page view for the first page and after each navigation', async () => {
     const telemetry = createFakeTelemetry()
@@ -29,6 +33,7 @@ describe('Telemetry', () => {
   })
 
   it('tracks a rendering error caught by the error boundary', () => {
+    // React logs caught render errors to the console; silence that expected noise.
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const telemetry = createFakeTelemetry()
     function Boom() {

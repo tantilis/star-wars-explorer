@@ -1,3 +1,7 @@
+// Integration tests for favorites/ through the whole app: starring from the
+// pages, the Favorites page, persistence through the FavoritesStore contract
+// (localStorage and in-memory implementations) and focus after removal.
+// MSW answers the API at the network level.
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
@@ -8,8 +12,10 @@ import { films } from '../fixtures'
 import { axeViolations } from '../axe'
 import { renderWithProviders } from '../renderWithProviders'
 
+// Starred items are listed, survive a reload, and can be removed without losing focus.
 describe('Favorites', () => {
   it('stars a film and a character, lists them, and keeps them after a reload', async () => {
+    // jsdom provides a real localStorage; start empty so earlier tests can't leak in.
     localStorage.clear()
     const store = createLocalStorageFavoritesStore(localStorage)
     const first = renderWithProviders(null, { favoritesStore: store })

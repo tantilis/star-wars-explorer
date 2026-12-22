@@ -1,9 +1,11 @@
 // Responsive layout and visual accessibility: reflow at 320 px (WCAG 1.4.10),
-// 200 % zoom (1.4.4), text spacing (1.4.12), reduced motion (2.3.3) and
-// target size (2.5.8).
+// 200 % zoom (1.4.4), text spacing (1.4.12), reduced motion (2.3.3) and target
+// size (2.5.8). The API is served from test/fixtures by Playwright's page.route
+// (support/mockApi.js), against the production build.
 import { expect, test } from '@playwright/test'
 import { mockApi } from '../support/mockApi'
 
+// Skipped on the mobile project: these tests set their own viewport sizes.
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(isMobile, 'these set their own viewport')
   await mockApi(page)
@@ -36,6 +38,7 @@ test('works at 200 % zoom', async ({ page }) => {
 test('keeps working with increased text spacing', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/')
+  // The WCAG 1.4.12 text-spacing values, forced over the app's own styles.
   await page.addStyleTag({
     content:
       '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }',
@@ -45,6 +48,7 @@ test('keeps working with increased text spacing', async ({ page }) => {
 })
 
 test('with reduced motion the crawl is static text', async ({ page }) => {
+  // Like turning on the OS "reduce motion" setting.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/films/1')
   await expect(page.getByText(/It is a period of civil war/)).toBeVisible()
@@ -64,6 +68,7 @@ test('the crawl can be paused', async ({ page }) => {
 test('buttons and controls are at least 24 × 24 px', async ({ page }) => {
   await page.goto('/films/1')
   await page.waitForLoadState('networkidle')
+  // Measure every interactive control in the page; width 0 means hidden, so skip those.
   const small = await page.evaluate(() =>
     [...document.querySelectorAll('button, input, select, [role="tab"], nav a')]
       .map((el) => ({ el, box: el.getBoundingClientRect() }))

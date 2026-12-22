@@ -1,21 +1,33 @@
 // Runtime schemas for every SWAPI response (validated with zod).
 //
+// Layer: domain (no React). The HTTP client (api/httpSwapiClient.js) runs every
+// response through these schemas; types.js derives the JSDoc record types from
+// them. Depends only on zod.
+//
 // The API is outside our control, so its responses are checked before the app
 // uses them: a record that doesn't match (missing field, wrong type, a link
 // that isn't an https URL) is rejected as a parse error instead of breaking a
-// page later. The JSDoc types in types.js are derived from these
-// schemas, so the types and the validation can never drift apart.
+// page later. Think of it as model validation on data coming *in* from a third
+// party, the way a C# API would validate a request body. Because types.js is
+// derived from these schemas, the types and the validation can never drift apart.
+//
+// zod objects strip unknown keys by default, so extra fields SWAPI might add
+// later are dropped rather than passed through.
 import { z } from 'zod'
 
 // zod 4 can compile schemas with `new Function` for speed; that needs
-// 'unsafe-eval', which our Content-Security-Policy forbids. Use the plain path.
+// 'unsafe-eval', which our Content-Security-Policy (vite.config.js) forbids. Use the plain path.
 z.config({ jitless: true })
 
-/** A link to another SWAPI record. Only https URLs are accepted. */
+/**
+ * A link to another SWAPI record. Only https URLs are accepted, which also
+ * rules out "javascript:" or "data:" links ever reaching an href. The host is
+ * checked later, by the HTTP client's allowlist, before a link is followed.
+ */
 const link = z.url({ protocol: /^https$/ })
 const links = z.array(link)
 
-/** Fields every SWAPI record shares. */
+/** Fields every SWAPI record shares. Each kind below extends it (like a base class). */
 const resource = z.object({
   url: link,
   created: z.string(),
@@ -107,7 +119,10 @@ const species = resource.extend({
   films: links,
 })
 
-/** One schema per SWAPI kind. */
+/**
+ * One schema per SWAPI kind, looked up by ResourceKind: schemas[kind].safeParse(body).
+ * safeParse returns { success, data | error } instead of throwing.
+ */
 export const schemas = {
   films: film,
   people: person,
@@ -117,5 +132,5 @@ export const schemas = {
   species,
 }
 
-/** GET /films returns a plain array of films. */
+/** GET /films returns a plain array of films (not a paged { results } object). */
 export const filmListSchema = z.array(film)

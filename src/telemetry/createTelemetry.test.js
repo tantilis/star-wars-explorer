@@ -1,8 +1,12 @@
+// Unit tests for the telemetry factory and its three implementations
+// (telemetry layer). No API involved: console.debug is spied on, and the
+// Application Insights SDK is never loaded because no method is called on it.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTelemetry, TELEMETRY_METHODS } from './createTelemetry'
 
 afterEach(() => vi.restoreAllMocks())
 
+// Pins down which implementation each configuration gets, and that all of them satisfy the contract.
 describe('createTelemetry', () => {
   it('logs to the console in development', () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})

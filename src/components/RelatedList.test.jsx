@@ -1,3 +1,7 @@
+// Component tests for the related-records list. Layer: components.
+// Rendered alone with renderUi: a MemoryRouter plus an in-memory FavoritesStore.
+// No API fake is needed: components never fetch, so fixture records and ApiErrors go in as props.
+// axeViolations runs axe-core accessibility checks on the rendered output.
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -11,10 +15,12 @@ const luke = 'https://swapi.info/api/people/1'
 const threepio = 'https://swapi.info/api/people/2'
 const artoo = 'https://swapi.info/api/people/3'
 
+// One list item as the useResources hook would supply it.
 function item(url, extra) {
   return { url, isLoading: false, error: null, retry: () => {}, ...extra }
 }
 
+// Per-item states (loaded, loading, failed), onSelect buttons, and the empty case.
 describe('RelatedList', () => {
   it('shows loaded names as links, a placeholder while loading, and a retry for a failure', async () => {
     const retry = vi.fn()

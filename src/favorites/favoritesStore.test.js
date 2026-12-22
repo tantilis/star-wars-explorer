@@ -1,8 +1,11 @@
+// Unit tests for the two FavoritesStore implementations (favorites layer).
+// No API involved: jsdom's real localStorage, plus a hand-made broken Storage.
 import { describe, expect, it } from 'vitest'
 import { createLocalStorageFavoritesStore, createMemoryFavoritesStore } from './favoritesStore'
 
 const hope = { url: 'https://swapi.info/api/films/1', kind: 'films', name: 'A New Hope' }
 
+// Pins down round-tripping and the fall back to [] for missing, corrupt, tampered or blocked storage.
 describe('createLocalStorageFavoritesStore', () => {
   it('saves and loads favorites', () => {
     const store = createLocalStorageFavoritesStore(localStorage, 'test-favorites')
@@ -39,6 +42,7 @@ describe('createLocalStorageFavoritesStore', () => {
   })
 })
 
+// Pins down that the memory store returns what was last saved.
 describe('createMemoryFavoritesStore', () => {
   it('holds favorites in memory', () => {
     const store = createMemoryFavoritesStore([hope])

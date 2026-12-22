@@ -1,5 +1,7 @@
-// Contract test: both FavoritesStore implementations behave the same way, so
-// either can be given to FavoritesProvider.
+// Contract test for the FavoritesStore interface (favorites layer): both
+// implementations behave the same way, so either can be given to
+// FavoritesProvider (Liskov substitution). No API involved; the localStorage
+// store uses jsdom's localStorage, cleared before each test.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createLocalStorageFavoritesStore, createMemoryFavoritesStore } from './favoritesStore'
 
@@ -7,6 +9,7 @@ const hope = { url: 'https://swapi.info/api/films/1', kind: 'films', name: 'A Ne
 
 beforeEach(() => localStorage.clear())
 
+// The same tests run once per implementation (describe.each); %s becomes its name.
 describe.each([
   ['localStorage', () => createLocalStorageFavoritesStore(localStorage, 'contract')],
   ['memory', () => createMemoryFavoritesStore()],

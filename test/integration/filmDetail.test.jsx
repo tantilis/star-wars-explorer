@@ -1,3 +1,7 @@
+// Integration tests for the film detail page (pages/FilmDetailPage) and what
+// hangs off it: relation tabs, the character sheet dialog, focus management on
+// navigation, per-item failures and stale data between films. The whole app is
+// rendered; MSW answers fetch, and single tests override a route with server.use.
 import { screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { Link, useNavigate } from 'react-router'
@@ -9,6 +13,7 @@ import { server } from '../msw/server'
 import { swapiUrl } from '../msw/handlers'
 import { renderWithProviders } from '../renderWithProviders'
 
+// A film's page shows its own data, related records and dialogs, with focus kept where users expect it.
 describe('Film detail', () => {
   it('goes from the list to a film, its characters and a character bio', async () => {
     const { user } = renderWithProviders(null)
@@ -41,6 +46,7 @@ describe('Film detail', () => {
   })
 
   it('moves focus to the heading on Back to the first page too', async () => {
+    // A test-only button that goes back in the in-memory history, like the browser's Back.
     function BackButton() {
       const navigate = useNavigate()
       return <button onClick={() => navigate(-1)}>Back</button>
@@ -95,6 +101,7 @@ describe('Film detail', () => {
   })
 
   it('keeps the other characters when one fails to load', async () => {
+    // Override one route for this test only (setup.js resets handlers afterwards).
     server.use(http.get(swapiUrl('/people/2'), () => new HttpResponse(null, { status: 404 })))
     renderWithProviders(null, { route: '/films/1' })
     const characters = await screen.findByRole('list', { name: 'Characters' })

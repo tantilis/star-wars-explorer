@@ -1,10 +1,19 @@
 // Explains a failed request in plain words, with a retry when one can help.
+//
+// Layer: components. Used by the pages and CharacterSheet when a query fails,
+// and by app/ErrorBoundary when rendering crashes. Depends on the api layer's ApiError only to read what kind of failure
+// it was; it never makes a request itself (the caller passes onRetry).
 import { AlertTriangle } from 'lucide-react'
 import { ApiError } from '@/api/errors'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 
-/** What to tell the user for each kind of failure. */
+/**
+ * What to tell the user for each kind of failure. Anything that isn't an
+ * ApiError (e.g. a rendering bug) gets a generic message.
+ * @param {Error} error
+ * @returns {string}
+ */
 function describeError(error) {
   if (!(error instanceof ApiError)) return 'Something went wrong while showing this page.'
   if (error.isNotFound) return 'Not found.'
@@ -19,8 +28,13 @@ function describeError(error) {
   }
 }
 
-/** @param {{ title?: string, error: Error, onRetry?: () => void }} props */
+/**
+ * An alert box describing the error, with an optional "Try again" button.
+ * @param {{ title?: string, error: Error, onRetry?: () => void }} props
+ *   onRetry: shown as a button, except for "not found", where retrying can't help.
+ */
 export function ErrorPanel({ title = 'Something went wrong', error, onRetry }) {
+  // A 404 won't change on retry (bad id or link), so no button for it.
   const notFound = error instanceof ApiError && error.isNotFound
   return (
     // role="alert" makes screen readers announce the error as soon as it appears.

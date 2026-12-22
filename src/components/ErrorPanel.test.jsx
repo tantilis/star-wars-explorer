@@ -1,3 +1,7 @@
+// Component tests for the error panel. Layer: components.
+// Rendered alone with renderUi: a MemoryRouter plus an in-memory FavoritesStore.
+// No API fake is needed: components never fetch, so ApiErrors go in as props.
+// axeViolations runs axe-core accessibility checks on the rendered output.
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -6,6 +10,7 @@ import { axeViolations } from '../../test/axe'
 import { renderUi } from '../../test/renderUi'
 import { ErrorPanel } from './ErrorPanel'
 
+// Each failure kind gets the right wording, and a retry only where it can help.
 describe('ErrorPanel', () => {
   it('explains a network failure and retries on click', async () => {
     const onRetry = vi.fn()

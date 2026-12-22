@@ -1,11 +1,19 @@
 // The films page's search form: validation rules (zod), the URL query string
-// format, and applying the filters to the list. Pure functions only; the form
-// UI lives in components/FilmSearchForm.jsx.
+// format, and applying the filters to the list.
+//
+// Layer: domain (pure functions, no React). The schema is used by
+// components/FilmSearchForm.jsx (through react-hook-form); the URL helpers and
+// applyFilmFilters by pages/FilmsPage.jsx. Depends on zod and films.js.
+//
+// The filters live in the URL query string, not in component state, so a
+// filtered list can be bookmarked or shared, and Back/Forward step through
+// earlier searches.
 import { z } from 'zod'
 import { filterFilms, sortFilms } from './films'
 
 /** The first Star Wars film was released in 1977. */
 export const FIRST_RELEASE_YEAR = 1977
+/** Longest search text the form accepts. */
 export const MAX_QUERY_LENGTH = 100
 
 /**
@@ -17,15 +25,22 @@ export const MAX_QUERY_LENGTH = 100
  * @property {import('./films').FilmSort} sort
  */
 
-/** @type {FilmFilters} */
+/**
+ * The form's starting values: no search, no year limits, story order.
+ * Values equal to these are left out of the URL.
+ * @type {FilmFilters}
+ */
 export const defaultFilmFilters = { q: '', from: '', to: '', sort: 'episode' }
 
 /**
  * Validation rules for the search form. The latest allowed year is passed in
  * (not read from the clock here) so the rules are deterministic in tests.
+ * @param {number} currentYear latest year a user may enter
+ * @returns a zod object schema; .parse() also trims the text fields
  */
 export function createFilmFiltersSchema(currentYear) {
   const yearMessage = `Enter a year from ${FIRST_RELEASE_YEAR} to ${currentYear}.`
+  // A year field: empty (no limit) or exactly four digits within the allowed range.
   const year = z
     .string()
     .trim()
@@ -36,6 +51,8 @@ export function createFilmFiltersSchema(currentYear) {
       yearMessage,
     )
 
+  // A rule per field, then one object-level rule that compares the two years
+  // (zod's version of a class-level validator in C#).
   return z
     .object({
       q: z.string().trim().max(MAX_QUERY_LENGTH, `Use ${MAX_QUERY_LENGTH} characters or fewer.`),
@@ -44,12 +61,18 @@ export function createFilmFiltersSchema(currentYear) {
       sort: z.enum(['episode', 'release']),
     })
     .refine((f) => f.from === '' || f.to === '' || Number(f.from) <= Number(f.to), {
+      // Attach the error to the "to" field so the form shows it under that input.
       path: ['to'],
       message: 'The end year must be the same as or after the start year.',
     })
 }
 
-/** Filters as a shareable query string ("?q=hope&from=1977"); defaults are left out. */
+/**
+ * Filters as a shareable query string ("?q=hope&from=1977"); defaults are left
+ * out, so the unfiltered page has a clean URL.
+ * @param {FilmFilters} filters
+ * @returns {URLSearchParams}
+ */
 export function filtersToSearchParams(filters) {
   const params = new URLSearchParams()
   for (const key of ['q', 'from', 'to', 'sort']) {
@@ -61,10 +84,15 @@ export function filtersToSearchParams(filters) {
 /**
  * Filters from the URL. The URL can be edited by hand, so each value is checked
  * on its own and anything invalid falls back to its default instead of failing.
+ * @param {URLSearchParams} params
+ * @param {number} currentYear latest valid year
+ * @returns {FilmFilters} always a valid set of filters
  */
 export function filtersFromSearchParams(params, currentYear) {
   const schema = createFilmFiltersSchema(currentYear)
   const candidate = { ...defaultFilmFilters }
+  // Validate each param alongside the defaults for the others, so one bad
+  // value (e.g. from=abc) doesn't throw away the good ones.
   for (const key of ['q', 'from', 'to', 'sort']) {
     const value = params.get(key)
     if (value === null) continue
@@ -76,12 +104,18 @@ export function filtersFromSearchParams(params, currentYear) {
   return schema.safeParse(candidate).success ? candidate : { ...candidate, from: '', to: '' }
 }
 
-/** Text search, then release-year range, then sort. */
+/**
+ * Text search, then release-year range, then sort.
+ * @param {import('./types').Film[]} films
+ * @param {FilmFilters} filters already validated
+ * @returns {import('./types').Film[]} a new array; the input is not changed
+ */
 export function applyFilmFilters(films, filters) {
+  // An empty year means "no limit" on that side.
   const from = filters.from ? Number(filters.from) : -Infinity
   const to = filters.to ? Number(filters.to) : Infinity
   const inRange = filterFilms(films, filters.q).filter((film) => {
-    const year = Number(film.release_date.slice(0, 4))
+    const year = Number(film.release_date.slice(0, 4)) // "1977-05-25" -> 1977
     return year >= from && year <= to
   })
   return sortFilms(inRange, filters.sort)

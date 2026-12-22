@@ -1,9 +1,12 @@
+// Unit tests for film sorting and search (domain layer, pure functions).
+// No API involved: the films come from the captured SWAPI fixtures.
 import { describe, expect, it } from 'vitest'
 import films from '../../test/fixtures/films.json'
 import { filterFilms, sortFilms } from './films'
 
 const all = films
 
+// Both sort orders, and that sorting never mutates the caller's array.
 describe('sortFilms', () => {
   it('sorts by episode number', () => {
     expect(sortFilms(all, 'episode').map((f) => f.episode_id)).toEqual([1, 2, 3, 4, 5, 6])
@@ -20,6 +23,7 @@ describe('sortFilms', () => {
   })
 })
 
+// Which fields the search box matches, and that a blank query keeps everything.
 describe('filterFilms', () => {
   it('matches the title case-insensitively and ignores surrounding spaces', () => {
     expect(filterFilms(all, ' hope ').map((f) => f.title)).toEqual(['A New Hope'])

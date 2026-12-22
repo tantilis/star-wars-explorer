@@ -1,3 +1,5 @@
+// Unit tests for the favorites reducer (favorites layer). Pure function in,
+// value out: no React, no storage, no API to fake.
 import { describe, expect, it } from 'vitest'
 import { favoritesReducer } from './favoritesReducer'
 
@@ -8,6 +10,7 @@ const luke = {
   name: 'Luke Skywalker',
 }
 
+// Pins down each action's result and that the previous state is never mutated.
 describe('favoritesReducer', () => {
   it('adds a favorite to the end', () => {
     expect(favoritesReducer([hope], { type: 'add', favorite: luke })).toEqual([hope, luke])

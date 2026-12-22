@@ -1,6 +1,11 @@
 // One error type for every way a SWAPI request can fail, so the UI can decide
 // what to say ("not found" vs "can't reach the archives") and the query layer
 // can decide whether retrying makes sense.
+//
+// Layer: api. Thrown by the SwapiClient implementations (and the test fake),
+// read by hooks/queryClient.js (retry rule) and by the pages' error panels.
+// No dependencies. Like a custom exception type in C#: callers branch on its
+// properties instead of parsing messages.
 
 /**
  * How a request failed:
@@ -11,6 +16,10 @@
  * @typedef {'http' | 'network' | 'timeout' | 'parse'} ApiErrorKind
  */
 
+/**
+ * A failed SWAPI request. The message is user-facing text built from the kind;
+ * the original error (if any) is kept as `cause` for logging.
+ */
 export class ApiError extends Error {
   /** @type {ApiErrorKind} */
   kind
@@ -20,25 +29,32 @@ export class ApiError extends Error {
   url
 
   /**
-   * @param {ApiErrorKind} kind
-   * @param {string} url
-   * @param {number} [status]
-   * @param {ErrorOptions} [options] e.g. { cause } — the underlying error
+   * @param {ApiErrorKind} kind how the request failed
+   * @param {string} url the URL that was requested (or refused)
+   * @param {number} [status] HTTP status, when the server answered
+   * @param {ErrorOptions} [options] e.g. { cause }, the underlying error
    */
   constructor(kind, url, status, options) {
     super(ApiError.describe(kind, status), options)
+    // Subclasses inherit name "Error"; set it so logs and tests can tell this one apart.
     this.name = 'ApiError'
     this.kind = kind
     this.url = url
     this.status = status
   }
 
-  /** The record doesn't exist (bad id or bad link). */
+  /**
+   * The record doesn't exist (bad id or bad link). The HTTP client also uses a
+   * 404 for requests it refuses to send, so those read as "not found" too.
+   */
   get isNotFound() {
     return this.kind === 'http' && this.status === 404
   }
 
-  /** Worth trying again: the failure was transient (network, timeout, server error). */
+  /**
+   * Worth trying again: the failure was transient (network, timeout, server error).
+   * 4xx and parse errors are not: the same request would fail the same way.
+   */
   get isRetryable() {
     return (
       this.kind === 'network' ||
@@ -47,6 +63,12 @@ export class ApiError extends Error {
     )
   }
 
+  /**
+   * The user-facing message for a failure.
+   * @param {ApiErrorKind} kind
+   * @param {number} [status]
+   * @returns {string}
+   */
   static describe(kind, status) {
     switch (kind) {
       case 'http':

@@ -1,3 +1,7 @@
+// End-to-end navigation: the master/detail journey across pages, search kept in
+// the URL (so Back undoes it), deep links and relation tabs. The API is served
+// from test/fixtures by Playwright's page.route (support/mockApi.js), against
+// the production build.
 import { expect, test } from '@playwright/test'
 import { FilmDetailPage } from '../pages/FilmDetailPage'
 import { FilmsPage } from '../pages/FilmsPage'
@@ -32,6 +36,7 @@ test('search filters the list and is kept in the URL', async ({ page }) => {
   await films.goto()
   await films.search('empire')
   await expect(films.filmCards).toHaveCount(1)
+  // The search lives in the URL, so it can be shared and the browser's Back undoes it.
   await expect(page).toHaveURL(/\?q=empire$/)
 
   await page.goBack()

@@ -1,3 +1,7 @@
+// Tests for the useResources hook (hooks layer), rendered with renderHook.
+// The API is faked with a FakeSwapiClient (in-memory fixtures) injected through
+// context by hookWrapper, which also gives each test a fresh QueryClient with
+// retries off. client.calls records each request so tests can count them.
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/api/errors'
@@ -9,6 +13,7 @@ const luke = 'https://swapi.info/api/people/1'
 const threepio = 'https://swapi.info/api/people/2'
 const artoo = 'https://swapi.info/api/people/3'
 
+// Parallel loading in order, per-item failure and retry, cache sharing and invalid links.
 describe('useResources', () => {
   it('loads every linked record, in order', async () => {
     const client = new FakeSwapiClient()

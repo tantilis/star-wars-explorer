@@ -1,3 +1,7 @@
+// Tests for the production HTTP client (api layer). MSW intercepts fetch at the
+// network level and answers with the captured SWAPI fixtures, so the real
+// client code runs unchanged; individual tests override a handler with
+// server.use() to simulate failures, or inject a fetchFn to inspect the request.
 import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { server } from '../../test/msw/server'
@@ -20,6 +24,7 @@ async function failure(promise) {
   return error
 }
 
+// Successful reads, every failure mapped to the right ApiError kind, and the request allowlist.
 describe('createHttpSwapiClient', () => {
   it('gets all films', async () => {
     const films = await client.getFilms()

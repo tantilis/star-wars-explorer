@@ -1,3 +1,5 @@
+// Unit tests for the films search form rules (domain layer, pure functions).
+// No API involved: the films come from the captured SWAPI fixtures.
 import { describe, expect, it } from 'vitest'
 import { films } from '../../test/fixtures'
 import {
@@ -18,6 +20,7 @@ function errors(values) {
   return Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]))
 }
 
+// The form's validation: year bounds, range order, text length and trimming.
 describe('film filters schema', () => {
   it('accepts empty filters', () => {
     expect(errors({})).toEqual({})
@@ -50,6 +53,7 @@ describe('film filters schema', () => {
   })
 })
 
+// Filters survive a round trip through the URL, and a hand-edited URL never breaks the page.
 describe('URL query string', () => {
   it('round-trips filters', () => {
     const filters = { q: 'hope', from: '1977', to: '1983', sort: 'release' }
@@ -77,6 +81,7 @@ describe('URL query string', () => {
   })
 })
 
+// Search, year range and sort are applied together, in that order.
 describe('applyFilmFilters', () => {
   it('filters by text, then year range, then sorts', () => {
     const result = applyFilmFilters(films, {

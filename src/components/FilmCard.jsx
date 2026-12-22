@@ -1,17 +1,28 @@
 // One film in the films list: a large episode numeral, the title (the link),
 // director and release year, and a favorite star.
+//
+// Layer: components (presentational). Rendered by FilmGrid, one per film; it
+// renders an <li>, so it must sit inside a list. The link target comes from the
+// resource registry, so routes are defined in one place.
 import { Link } from 'react-router'
 import { formatValue, toRoman } from '@/domain/format'
 import { idFromUrl } from '@/domain/ids'
 import { getDefinition } from '@/resources/registry'
 import { FavoriteToggle } from './FavoriteToggle'
 
-/** "1977-05-25" → "1977"; anything else (e.g. "unknown") is formatted as-is. */
+/**
+ * "1977-05-25" → "1977"; anything else (e.g. "unknown") is formatted as-is.
+ * @param {string} date
+ * @returns {string}
+ */
 function releaseYear(date) {
   return /^\d{4}-/.test(date) ? date.slice(0, 4) : formatValue(date)
 }
 
-/** @param {{ film: import('@/domain/types').Film }} props */
+/**
+ * One film card (an <li>).
+ * @param {{ film: import('@/domain/types').Film }} props
+ */
 export function FilmCard({ film }) {
   const films = getDefinition('films')
   const episode = toRoman(film.episode_id)
@@ -19,6 +30,7 @@ export function FilmCard({ film }) {
     // The title link is stretched over the whole card (after:inset-0), so the
     // card is one big target while screen readers hear just the title.
     <li className="group relative flex min-w-0 gap-3 rounded-lg border bg-card/80 p-4 sm:gap-5 sm:p-5 transition-colors focus-within:border-gold hover:border-gold">
+      {/* The big outlined numeral is decoration; "Episode IV" below is the readable text. */}
       <span
         aria-hidden="true"
         className="w-12 shrink-0 font-heading text-4xl sm:w-20 sm:text-6xl leading-none font-black text-transparent [-webkit-text-stroke:1.5px_var(--gold)] [font-stretch:75%]"

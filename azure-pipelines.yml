@@ -1,6 +1,7 @@
 # Azure DevOps pipeline, mirroring .github/workflows/ci.yml.
 # Not connected to a live Azure DevOps project (the running CI is GitHub
 # Actions); it is ready to use by creating a pipeline from this file.
+# CI on pushes to main, and validation of pull requests into main.
 trigger:
   branches:
     include: [main]
@@ -13,7 +14,11 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
+  # Pipeline variables become environment variables. npm reads npm_config_*,
+  # so its download cache lands where the Cache@2 step can save and restore it.
   npm_config_cache: $(Pipeline.Workspace)/.npm
+  # GitHub Actions sets CI itself; here it is explicit. playwright.config.js
+  # reads it (forbid test.only, one retry, always start a fresh server).
   CI: 'true'
 
 steps:
@@ -22,6 +27,7 @@ steps:
     inputs:
       versionSpec: '22.x'
 
+  # Restores npm's cache when package-lock.json is unchanged (the key hashes the file).
   - task: Cache@2
     displayName: Cache npm
     inputs:
@@ -43,6 +49,7 @@ steps:
   - script: npm run test:ci
     displayName: Unit, UI and integration tests with coverage
 
+  # succeededOrFailed(): publish even when the tests failed, so the Tests tab shows which.
   - task: PublishTestResults@2
     displayName: Publish Vitest results
     condition: succeededOrFailed()
@@ -51,6 +58,7 @@ steps:
       testResultsFiles: test-results/vitest-junit.xml
       testRunTitle: Unit, UI and integration
 
+  # The cobertura report from vite.config.js feeds the pipeline's Code Coverage tab.
   - task: PublishCodeCoverageResults@2
     displayName: Publish coverage
     condition: succeededOrFailed()
@@ -63,6 +71,7 @@ steps:
   - script: npx playwright install --with-deps chromium
     displayName: Install Playwright browser
 
+  # Playwright's webServer builds and serves the app itself (playwright.config.js).
   - script: npm run e2e
     displayName: End-to-end tests (mocked API)
 
@@ -74,11 +83,13 @@ steps:
       testResultsFiles: test-results/e2e-junit.xml
       testRunTitle: End-to-end (Playwright)
 
+  # lighthouserc.json: serves dist/ on port 4174 and audits four pages.
   - script: npm run lighthouse
     displayName: Lighthouse accessibility gate (score must be 100)
 
   - script: npm run e2e:live
     displayName: Live API smoke tests (non-blocking)
+    # swapi.info is outside our control: a failure marks the run as partially succeeded, not failed.
     continueOnError: 'true'
 
   - task: PublishPipelineArtifact@1
@@ -88,6 +99,7 @@ steps:
       targetPath: playwright-report
       artifact: playwright-report
 
+  # The deployable static site; published only when every blocking step above passed.
   - task: PublishPipelineArtifact@1
     displayName: Publish build
     inputs:

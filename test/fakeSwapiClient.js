@@ -1,17 +1,26 @@
-// An in-memory SwapiClient for hook and component tests. Because hooks only
-// depend on the SwapiClient interface, a test can swap the HTTP client for
-// this one without touching any production code (dependency inversion).
+// An in-memory SwapiClient for the hook tests. Test infrastructure:
+// it implements the api/ layer's SwapiClient contract from the captured
+// fixtures and is injected with <SwapiClientProvider client={fake}> (see
+// hookWrapper.jsx). Because hooks depend only on the contract, a test swaps the
+// HTTP client for this one without touching production code (dependency
+// inversion; Liskov substitution is pinned by SwapiClient.contract.test.js).
 
 import { ApiError } from '@/api/errors'
 import { idFromUrl, kindFromUrl } from '@/domain/ids'
 import { films, fixture } from './fixtures'
 
+/**
+ * Fake SwapiClient. Answers from the fixtures, records every call, and can be
+ * told to fail a given request. Unknown records reject with a 404 ApiError,
+ * like the real client.
+ */
 export class FakeSwapiClient {
-  /** Every call made, e.g. "getFilms" or "people/1", so tests can count requests. */
+  /** Every call made, e.g. "films" or "people/1", so tests can count requests. */
   calls = []
-  /** URLs ("films" or "people/1") that should fail, with the error to throw. */
+  /** Keys ("films" or "people/1") that should fail, with the error to throw. */
   failures = new Map()
 
+  /** @returns {Promise<object[]>} all films, or the configured failure */
   async getFilms() {
     this.calls.push('films')
     const failure = this.failures.get('films')
@@ -19,6 +28,11 @@ export class FakeSwapiClient {
     return films
   }
 
+  /**
+   * @param {string} kind e.g. "people"
+   * @param {string} id e.g. "1"
+   * @returns {Promise<object>} the fixture record, the configured failure, or a 404 ApiError
+   */
   async getResource(kind, id) {
     const key = `${kind}/${id}`
     this.calls.push(key)
@@ -29,6 +43,11 @@ export class FakeSwapiClient {
     return record
   }
 
+  /**
+   * Follows a SWAPI link ("https://swapi.info/api/people/1") by delegating to
+   * getResource, so calls and failures are keyed the same way.
+   * @param {string} url
+   */
   async getByUrl(url) {
     const kind = kindFromUrl(url)
     if (!kind) throw new ApiError('http', url, 404)

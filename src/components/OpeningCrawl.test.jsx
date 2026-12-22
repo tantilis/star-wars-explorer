@@ -1,3 +1,7 @@
+// Component tests for the opening crawl. Layer: components.
+// Rendered alone with renderUi: a MemoryRouter plus an in-memory FavoritesStore.
+// No API fake is needed: components never fetch, so a fixture film go in as props.
+// axeViolations runs axe-core accessibility checks on the rendered output.
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +12,7 @@ import { OpeningCrawl } from './OpeningCrawl'
 
 const hope = films[0]
 
+// Fakes the OS "reduce motion" setting by stubbing window.matchMedia.
 function preferReducedMotion(reduce) {
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
     matches: reduce && query.includes('prefers-reduced-motion'),
@@ -19,6 +24,7 @@ function preferReducedMotion(reduce) {
 
 afterEach(() => vi.restoreAllMocks())
 
+// Crawl text, pause/play, and the static reduced-motion version.
 describe('OpeningCrawl', () => {
   it('renders the crawl paragraphs under the episode and title', async () => {
     preferReducedMotion(false)

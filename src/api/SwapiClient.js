@@ -3,8 +3,18 @@
 // implementation is createHttpSwapiClient (httpSwapiClient.js); tests inject a
 // fake with the same three methods. SwapiClient.contract.test.js checks that
 // both satisfy this contract.
+//
+// Layer: api. This is the JavaScript stand-in for a C# interface (ISwapiClient):
+// a JSDoc typedef for the editor plus a list of method names for the contract
+// test, since JavaScript has no interfaces to check at compile time. Hooks get
+// an implementation through SwapiClientContext. No dependencies.
+//
+// Every method takes an optional AbortSignal so a request can be cancelled
+// (TanStack Query passes one and aborts it when nothing needs the data any more),
+// and every failure is an ApiError (errors.js).
 
 /**
+ * Read-only access to the Star Wars API. Results are validated records.
  * @typedef {object} SwapiClient
  * @property {(signal?: AbortSignal) => Promise<import('@/domain/types').Film[]>} getFilms
  *   All films (SWAPI returns the whole list in one response).

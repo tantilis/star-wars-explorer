@@ -1,31 +1,37 @@
-// Where favorites are kept between visits. The provider depends on the small
-// FavoritesStore interface (dependency inversion): the app uses localStorage,
-// tests use memory.
+// Where favorites are kept between visits (favorites layer). FavoritesProvider
+// depends on the small FavoritesStore contract, not on localStorage (dependency
+// inversion): AppProviders gives it the localStorage store, tests give it the
+// memory store. Both are checked by FavoritesStore.contract.test.js (Liskov:
+// either can stand in for the other). Depends on zod and the Favorite schema.
 import { z } from 'zod'
 import { favoriteSchema } from './favoritesReducer'
 
 const storedFavorites = z.array(favoriteSchema)
 
 /**
- * Where favorites are kept. Implementations: localStorage (the app) and memory
- * (tests). FavoritesStore.contract.test.js checks both.
+ * The storage contract, like a C# interface with two methods. Implementations:
+ * localStorage (the app) and memory (tests). Both must be synchronous and must
+ * never throw.
  * @typedef {object} FavoritesStore
- * @property {() => import('./favoritesReducer').Favorite[]} load
- * @property {(favorites: import('./favoritesReducer').Favorite[]) => void} save
+ * @property {() => import('./favoritesReducer').Favorite[]} load the saved favorites, or [] if none
+ * @property {(favorites: import('./favoritesReducer').Favorite[]) => void} save replace what is saved
  */
 
 /**
- * Favorites in the browser's localStorage. Storage is user-editable, so what
- * is read back is validated; anything unreadable (corrupt, tampered, storage
- * disabled) falls back to an empty list instead of breaking the app.
+ * Favorites in the browser's localStorage, as JSON under one key. Storage is
+ * user-editable, so what is read back is validated against the Favorite
+ * schema; anything unreadable (corrupt, tampered, storage disabled) falls back
+ * to an empty list instead of breaking the app.
  *
- * @param {Storage} storage usually window.localStorage
- * @param {string} [key]
+ * @param {Storage} storage usually window.localStorage (a parameter so tests can pass a broken one)
+ * @param {string} [key] the localStorage key
  * @returns {FavoritesStore}
  */
 export function createLocalStorageFavoritesStore(storage, key = 'star-wars-explorer:favorites') {
   return {
     load() {
+      // getItem can throw (storage blocked) and JSON.parse can throw (corrupt
+      // text); safeParse rejects a wrong shape. All three end in [].
       try {
         const parsed = storedFavorites.safeParse(JSON.parse(storage.getItem(key) ?? '[]'))
         return parsed.success ? parsed.data : []
@@ -45,10 +51,12 @@ export function createLocalStorageFavoritesStore(storage, key = 'star-wars-explo
 
 /**
  * Favorites held in memory only (tests, or when there is no localStorage).
- * @param {import('./favoritesReducer').Favorite[]} [initial]
+ * Lost when the page closes.
+ * @param {import('./favoritesReducer').Favorite[]} [initial] what load() returns until the first save
  * @returns {FavoritesStore}
  */
 export function createMemoryFavoritesStore(initial = []) {
+  // A closure variable: private state, like a private field on a class instance.
   let favorites = initial
   return {
     load: () => favorites,

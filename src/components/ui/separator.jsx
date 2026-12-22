@@ -1,3 +1,4 @@
+// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated, not hand-edited.
 "use client"
 
 import * as React from "react"

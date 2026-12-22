@@ -1,3 +1,5 @@
+// Tests for the resource registry (resources layer). No API involved: each
+// kind's definition is run against one real record from the captured fixtures.
 import { describe, expect, it } from 'vitest'
 import { fixture, films } from '../../test/fixtures'
 import { isResourceKind } from '@/domain/ids'
@@ -14,6 +16,7 @@ const samples = {
   species: fixture('species', '2'),
 }
 
+// Every kind's entry routes, names, formats and links its sample record correctly.
 describe.each(RESOURCE_KINDS)('registry entry for %s', (kind) => {
   // Widen to the generic definition so one contract runs for every kind.
   const definition = registry[kind]
@@ -57,6 +60,7 @@ describe.each(RESOURCE_KINDS)('registry entry for %s', (kind) => {
   })
 })
 
+// The comma-separated producer string is split and formatted.
 describe('film producers', () => {
   const producers = (producer) =>
     getDefinition('films')
@@ -73,6 +77,7 @@ describe('film producers', () => {
   })
 })
 
+// Spot checks of specific entries: names, units and optional homeworld links.
 describe('getDefinition', () => {
   it('names films by title', () => {
     expect(getDefinition('films').nameOf(films[0])).toBe(films[0].title)
@@ -106,7 +111,8 @@ describe('getDefinition', () => {
   })
 })
 
-// Contract: in JavaScript nothing checks entry shapes at compile time, so this does.
+// Contract: in JavaScript nothing checks entry shapes at compile time, so this
+// pins every entry to the ResourceDefinition shape (types of each member).
 describe.each(RESOURCE_KINDS)('registry entry for %s has the ResourceDefinition shape', (kind) => {
   const d = registry[kind]
   it('has the right member types', () => {

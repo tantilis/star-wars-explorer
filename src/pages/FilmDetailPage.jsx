@@ -1,6 +1,9 @@
-// The detail view for one film: facts, the opening crawl, and tabs for its
-// characters, planets, starships, vehicles and species (from the registry).
-// Choosing a character opens their bio in a side sheet.
+// The detail page for one film (pages layer): facts, the opening crawl, and
+// tabs for its characters, planets, starships, vehicles and species. Choosing a
+// character opens their bio in a side sheet, so the film stays in view.
+// It composes the useResource hook (data), the resource registry (which facts
+// and relations a film has) and presentational components (markup). Routed at
+// /films/:id by routes.jsx.
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { CharacterSheet } from '@/components/CharacterSheet'
@@ -19,24 +22,40 @@ import { isValidId } from './isValidId'
 import { NotFoundPage } from './NotFoundPage'
 import { RelatedResources } from './RelatedResources'
 
+/**
+ * Route entry for /films/:id. Validates the id, then renders the film.
+ * An invalid id ("abc", "0") shows Not Found without making a request.
+ */
 export function FilmDetailPage() {
+  // useParams reads the route parameters, like ActivatedRoute.snapshot.params.
   const { id } = useParams()
   if (!isValidId(id)) return <NotFoundPage />
-  // A new key per film resets all page state (tab, open sheet) when the film changes.
+  // `key` forces a remount. Going from /films/1 to /films/2 keeps the same
+  // component on screen, so React would otherwise reuse it with the old film's
+  // state (selected tab, open sheet). A new key per film starts it fresh.
   return <FilmDetail key={id} id={id} />
 }
 
+/** The film itself; `id` is already validated. */
 function FilmDetail({ id }) {
+  // The registry describes a film's facts and relations; the page just renders them.
   const films = getDefinition('films')
+  // Cached by TanStack Query: revisiting a film (within 30 minutes of leaving it) shows it
+  // instantly, with no request.
   const { data: film, isLoading, error, retry } = useResource('films', id)
+  // useState: a value React keeps between renders; calling the setter re-renders
+  // the component (like a field whose change triggers Angular's change detection).
   // The selected character outlives the sheet's close animation, so the sheet
   // never flashes back to "Loading character" while it slides away.
   const [selected, setSelected] = useState(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  // Passing undefined as the id disables the query: nothing loads until a character is chosen.
   const character = useResource('people', selected ? idFromUrl(selected) : undefined)
 
+  // The API answered 404: same page as a bad URL.
   if (error?.isNotFound) return <NotFoundPage />
 
+  // No film yet: either still loading or failed (with a Retry button).
   if (!film) {
     return (
       <div className="flex flex-col gap-6">
@@ -53,6 +72,8 @@ function FilmDetail({ id }) {
   return (
     <article className="flex flex-col gap-10">
       <header className="relative flex flex-col gap-4">
+        {/* Decorative giant episode numeral; aria-hidden so screen readers skip it
+            (the "Episode IV" line below carries the same information). */}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -top-6 right-0 hidden sm:block font-heading text-[9rem] leading-none font-black text-transparent opacity-40 select-none [-webkit-text-stroke:2px_var(--gold)] [font-stretch:75%] sm:text-[12rem]"
@@ -65,6 +86,7 @@ function FilmDetail({ id }) {
           <FavoriteToggle favorite={{ url: film.url, kind: 'films', name: film.title }} />
         </div>
         <div className="relative max-w-3xl">
+          {/* Episode is already shown above the title, so it is left out of the facts. */}
           <FactList
             facts={films.fields
               .filter((f) => f.label !== 'Episode')
@@ -84,6 +106,9 @@ function FilmDetail({ id }) {
         <h2 id="related-heading" className="text-2xl font-bold">
           In this film
         </h2>
+        {/* One tab per relation in the registry. Radix Tabs mounts only the active
+            panel, so a tab's records are fetched the first time it is opened.
+            defaultValue makes the tabs uncontrolled: they keep their own selection. */}
         <Tabs defaultValue={films.relations[0].label}>
           <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
             {films.relations.map((relation) => (
@@ -117,6 +142,8 @@ function FilmDetail({ id }) {
         </Tabs>
       </section>
 
+      {/* Controlled by this page: it decides when the sheet is open, and the
+          sheet reports close requests (Escape, close button) via onOpenChange. */}
       <CharacterSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}

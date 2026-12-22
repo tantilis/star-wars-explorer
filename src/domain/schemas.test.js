@@ -1,7 +1,11 @@
+// Unit tests for the zod response schemas (domain layer). No API involved:
+// real payloads come from the captured SWAPI fixtures, and the failure cases
+// are fixtures with one field broken.
 import { describe, expect, it } from 'vitest'
 import { films, fixture } from '../../test/fixtures'
 import { filmListSchema, schemas } from './schemas'
 
+// Real SWAPI payloads pass; missing fields, wrong types and unsafe links are rejected.
 describe('SWAPI response schemas', () => {
   it('accept the real films payload', () => {
     expect(filmListSchema.safeParse(films).success).toBe(true)

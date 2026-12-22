@@ -1,14 +1,21 @@
-// The resource registry: one description per SWAPI kind — its labels, icon,
+// The resource registry: one description per SWAPI kind: its labels, icon,
 // route, which facts to show and which other records it links to.
+//
+// Layer: resources. Read by the generic pages (ResourceDetailPage,
+// FilmDetailPage) and components (RelatedList, ResourceLink, FilmCard,
+// CharacterSheet) through getDefinition(). Depends on the domain formatters and
+// the lucide-react icon components; no React state, no data fetching.
 //
 // Generic pages and lists render from these descriptions (open/closed
 // principle): supporting another kind, or showing another field, means editing
-// an entry here, never the pages themselves.
+// an entry here, never the pages themselves. Similar to a metadata-driven grid
+// in .NET where column definitions are data rather than markup.
 import { Car, Clapperboard, Dna, Globe2, Rocket, UserRound } from 'lucide-react'
 import { EMPTY, formatDate, formatList, formatNumber, formatValue, toRoman } from '@/domain/format'
 
 /**
- * A labelled fact about a record; `value` returns display-ready text.
+ * A labelled fact about a record; `value` returns display-ready text
+ * (already formatted, never "NaN" or empty).
  * @typedef {object} FieldDef
  * @property {string} label
  * @property {(record: any) => string} value
@@ -24,7 +31,9 @@ import { EMPTY, formatDate, formatList, formatNumber, formatValue, toRoman } fro
 
 /**
  * Everything the generic pages need to know about one kind of record.
- * RegistryContract.test.js checks every entry has this shape.
+ * The last describe block in registry.test.js checks every entry has this shape.
+ * Records are typed `any` here because each entry's functions receive that
+ * entry's own record type (Film, Person, ...).
  * @typedef {object} ResourceDefinition
  * @property {import('@/domain/types').ResourceKind} kind
  * @property {string} singular e.g. "Character"
@@ -56,7 +65,10 @@ function craftFields(classOf) {
   ]
 }
 
-/** A nullable single link (e.g. a homeworld) as a list of zero or one URL. */
+/**
+ * A nullable single link (e.g. a homeworld) as a list of zero or one URL, so
+ * every relation has the same shape: a list of URLs.
+ */
 const one = (url) => (url ? [url] : [])
 
 /** Title-case the first letter ("male" -> "Male"), leaving placeholders to formatValue. */
@@ -65,7 +77,11 @@ const capitalize = (raw) => {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** @type {Record<import('@/domain/types').ResourceKind, ResourceDefinition>} */
+/**
+ * One definition per kind, keyed by ResourceKind. `fields` are shown in the
+ * listed order; a film's first relation is the tab its page opens on.
+ * @type {Record<import('@/domain/types').ResourceKind, ResourceDefinition>}
+ */
 export const registry = {
   films: {
     kind: 'films',
@@ -80,6 +96,7 @@ export const registry = {
       {
         label: 'Producers',
         value: (f) => {
+          // SWAPI sends producers as one comma-separated string.
           const names = f.producer.split(/,\s*/).filter(Boolean)
           return names.length ? formatList(names.map(formatValue)) : EMPTY
         },
@@ -151,6 +168,7 @@ export const registry = {
     path: (id) => `/starships/${id}`,
     nameOf: (s) => s.name,
     fields: [
+      // The shared craft fields, then the starship-only ones.
       ...craftFields((s) => s.starship_class),
       { label: 'Hyperdrive rating', value: (s) => formatValue(s.hyperdrive_rating) },
       { label: 'MGLT', value: (s) => formatNumber(s.MGLT) },
@@ -201,7 +219,8 @@ export const registry = {
 }
 
 /**
- * The definition for one kind.
+ * The definition for one kind. Callers validate the kind first (e.g. with
+ * isResourceKind for a route param); an unknown kind returns undefined.
  * @param {import('@/domain/types').ResourceKind} kind
  * @returns {ResourceDefinition}
  */

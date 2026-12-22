@@ -1,4 +1,10 @@
+/* The app's global stylesheet, imported once by main.jsx. It holds the theme
+   (colour tokens and fonts), base element styles, the one focus indicator, the
+   opening-crawl animation, and the reduced-motion and forced-colors rules.
+   Components style themselves with Tailwind utility classes that read these
+   tokens (e.g. text-gold, bg-card), so the palette lives only here. */
 @import 'tailwindcss';
+/* Enter/exit animations used by the shadcn components (e.g. the sheet's slide-in). */
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
@@ -8,6 +14,9 @@
 @import '@fontsource/news-cycle/400.css';
 @import '@fontsource/news-cycle/700.css';
 
+/* Tailwind v4 theme: each --color-x here creates utilities such as bg-x and
+   text-x. "inline" makes them use the var(--x) value directly, so the colours
+   are defined once, in :root below. */
 @theme inline {
   /* Display: Archivo (variable width) for titles and episode numerals.
      Body: News Cycle, a revival of News Gothic, the typeface of the opening crawl. */
@@ -56,9 +65,11 @@
 }
 
 :root {
-  /* One dark theme. Contrast ratios (WCAG) against --background / --card:
-     foreground 17:1 / 15.5:1, muted 9:1 / 8.2:1, gold 16:1 / 14.7:1,
-     input borders and focus ring >= 3:1. */
+  /* One dark theme (shadcn's token names). Contrast ratios (WCAG) against
+     --background / --card: foreground 17:1 / 15.5:1, muted 9:1 / 8.2:1,
+     gold 16:1 / 14.7:1, destructive 8:1 / 7.3:1, input borders 4.6:1 / 4.2:1.
+     WCAG AA needs 4.5:1 for body text and 3:1 for control borders and focus
+     indicators. Dark text on gold buttons is 16:1. */
   color-scheme: dark;
   --gold: #ffe81f; /* the crawl gold: the single accent */
   --background: #05070f; /* deep space */
@@ -96,6 +107,8 @@
   --sidebar-ring: #ffe81f;
 }
 
+/* Defaults for plain elements. Inside @layer base, so any utility class on an
+   element overrides them. */
 @layer base {
   * {
     @apply border-border;
@@ -136,7 +149,8 @@
   outline-offset: 2px;
 }
 
-/* The opening crawl: text tilted back into space, scrolling away from the viewer. */
+/* The opening crawl: text tilted back into space, scrolling away from the viewer.
+   Used by components/OpeningCrawl.jsx; the 3D tilt needs a perspective on its container. */
 @keyframes crawl {
   from {
     transform: rotateX(24deg) translateY(100%);
@@ -153,6 +167,7 @@
   animation-delay: -9s;
 }
 
+/* The crawl's Pause button sets data-paused; pausing keeps the text where it is. */
 .crawl-text[data-paused='true'] {
   animation-play-state: paused;
 }
@@ -161,7 +176,11 @@
    queries; these two are written by hand).
 
    Reduced motion: stop every animation and transition, including the shadcn
-   sheet's slide-in. The crawl component also switches to static text. */
+   sheet's slide-in. The crawl component also switches to static text.
+   0.01ms rather than none, so animationend/transitionend events still fire and
+   components waiting for them (e.g. the sheet closing) still finish.
+   Unlayered, so it already beats Tailwind's animation classes; !important also
+   makes it win over durations set in inline style attributes. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

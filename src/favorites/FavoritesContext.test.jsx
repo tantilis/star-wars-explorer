@@ -1,3 +1,6 @@
+// Tests for FavoritesProvider + useFavorites (favorites layer). No API
+// involved: a memory FavoritesStore is injected, so each test can also check
+// what was saved. renderHook runs the hook inside the provider.
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createMemoryFavoritesStore } from './favoritesStore'
@@ -11,6 +14,7 @@ function setup(initial = []) {
   return { store, ...renderHook(() => useFavorites(), { wrapper }) }
 }
 
+// Pins down loading from the store, toggle/remove/clear, saving each change, and the missing-provider error.
 describe('useFavorites', () => {
   it('starts from what the store holds', () => {
     const { result } = setup([hope])

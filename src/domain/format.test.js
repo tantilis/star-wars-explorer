@@ -1,6 +1,9 @@
+// Unit tests for display formatting of SWAPI's raw strings (domain layer,
+// pure functions). No API involved; inputs are literal strings.
 import { describe, expect, it } from 'vitest'
 import { formatDate, formatList, formatNumber, formatValue, toRoman } from './format'
 
+// Placeholders and blanks become readable text; real values pass through.
 describe('formatValue', () => {
   it.each([
     ['unknown', 'Unknown'],
@@ -15,6 +18,7 @@ describe('formatValue', () => {
   })
 })
 
+// Digit grouping, units and decimals, with non-numbers passed through.
 describe('formatNumber', () => {
   it('keeps thousands separators and adds the unit', () => {
     expect(formatNumber('1,000', 'kg')).toBe('1,000 kg')
@@ -41,6 +45,7 @@ describe('formatNumber', () => {
   })
 })
 
+// US-English dates that don't shift with the machine's time zone.
 describe('formatDate', () => {
   it('formats an ISO date in US English, independent of time zone', () => {
     expect(formatDate('1977-05-25')).toBe('May 25, 1977')
@@ -51,6 +56,7 @@ describe('formatDate', () => {
   })
 })
 
+// Episode numbers, including the subtractive numerals (IV, IX).
 describe('toRoman', () => {
   it.each([
     [1, 'I'],
@@ -62,6 +68,7 @@ describe('toRoman', () => {
   })
 })
 
+// Human-readable lists for zero, one and many items.
 describe('formatList', () => {
   it('says None for an empty list', () => {
     expect(formatList([])).toBe('None')

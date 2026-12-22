@@ -1,3 +1,7 @@
+// Component tests for the character bio sheet. Layer: components.
+// Rendered alone with renderUi: a MemoryRouter plus an in-memory FavoritesStore.
+// No API fake is needed: components never fetch, so fixture people and ApiErrors go in as props.
+// axeViolations runs axe-core accessibility checks on the rendered output.
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -27,6 +31,7 @@ function Harness(props) {
   )
 }
 
+// The sheet as a modal dialog: name, focus trap, focus return, loading and error states.
 describe('CharacterSheet', () => {
   it('shows the bio as a labelled dialog', async () => {
     renderUi(<Harness person={luke} />)
