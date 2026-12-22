@@ -13,31 +13,41 @@ Nothing is bundled or hard-coded; mocks exist only in the tests.
 
 ## Run it
 
-Requires Node 22.22 or later (`.nvmrc`; React Router and jsdom need it).
+Requires Node 22.22.2 or later (`.nvmrc`; React Router and jsdom need it). On an older Node,
+`npm install` stops at once with an "Unsupported engine" error (`engine-strict` in `.npmrc`).
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173
 ```
 
-| Command                             | What it does                                                                                  |
-| ----------------------------------- | --------------------------------------------------------------------------------------------- |
-| `npm test`                          | Unit, UI and integration tests (Vitest)                                                       |
-| `npm run coverage`                  | The same, with a coverage report in `coverage/`                                               |
-| `npm run e2e`                       | Playwright end-to-end tests against the production build, API mocked (desktop, tablet, phone) |
-| `npm run e2e:live`                  | Playwright smoke tests against the real swapi.info                                            |
-| `npm run lighthouse`                | Lighthouse CI; fails unless the accessibility score is 100                                    |
-| `npm run lint`                      | oxlint (React hooks rules, no `dangerouslySetInnerHTML`, …)                                   |
-| `npm run build` / `npm run preview` | Production build and a local server for it                                                    |
+| Command                             | What it does                                                                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                          | Unit, UI and integration tests (Vitest)                                                                                                       |
+| `npm run coverage`                  | The same, with a coverage report in `coverage/`                                                                                               |
+| `npm run e2e`                       | Playwright end-to-end tests against the production build, API mocked (Chromium desktop, tablet and phone; Firefox; WebKit desktop and iPhone) |
+| `npm run e2e:live`                  | Playwright smoke tests against the real swapi.info                                                                                            |
+| `npm run lighthouse`                | Lighthouse CI; fails unless the accessibility score is 100                                                                                    |
+| `npm run lint`                      | oxlint (React hooks rules, no `dangerouslySetInnerHTML`, …)                                                                                   |
+| `npm run build` / `npm run preview` | Production build and a local server for it                                                                                                    |
 
-First Playwright run: `npx playwright install chromium`.
+First Playwright run: `npx playwright install chromium firefox webkit` (on Linux, add `--with-deps`
+to install the system libraries the browsers need; that step uses sudo).
 
-**CodeSandbox** (import as a Devbox): `.codesandbox/tasks.json` defines three tasks: **Dev
-server** (`npm run dev -- --host`, port 5173, starts automatically), **Production preview**
-(`npm run build && npm run preview -- --host`, port 4173) and **Unit, UI and integration tests**
-(`npm test`). The servers listen on localhost unless `--host` is passed, and accept CodeSandbox's
-preview domains (`*.csb.app`, `*.codesandbox.io`; `allowedHosts` in `vite.config.js`). Playwright
-and Lighthouse need real browsers, so they run locally and in CI (see the CI badge).
+**CodeSandbox** (import the repository as a Devbox):
+
+1. Open the sandbox. It builds from `.devcontainer/devcontainer.json` (a Node 22 image, so the
+   Node version is right) and runs `npm install`.
+2. The **Dev server** task starts automatically (`npm run dev -- --host`, port 5173) and the
+   preview opens.
+3. Run the tests with the **Unit, UI and integration tests** task (`npm test`). The **Production
+   preview** task builds and serves the production build (port 4173).
+
+The tasks are defined in `.codesandbox/tasks.json`. The servers listen on localhost unless `--host`
+is passed, and accept CodeSandbox's preview domains (`*.csb.app`, `*.codesandbox.io`;
+`allowedHosts` in `vite.config.js`). The Playwright end-to-end tests and Lighthouse run in GitHub
+Actions instead: their browsers need system packages the sandbox doesn't have. See the
+[latest CI runs](https://github.com/tantilis/star-wars-explorer/actions/workflows/ci.yml).
 
 ## Stack
 
@@ -98,7 +108,8 @@ how the tests swap in fakes.
   character shared by several films is fetched once. Trade-off: more requests on a cold film page
   (the alternative, one `/people` call of ~45 KB, would be fewer requests but more data up front).
 - **`staleTime: Infinity`:** SWAPI data never changes, so a record is fetched once per session.
-  Retries: 2 for network errors, timeouts and 5xx; none for 4xx.
+  Retries: 2 for network errors and 5xx; none for 4xx or timeouts (a timeout has already made the
+  user wait 10 s). The page's Try again button retries any failure by hand.
 - **One failure never hides the rest:** each linked record is its own query; a failed one shows an
   inline "Couldn't load this character" with its own retry.
 - **Validated at the boundary:** every response is checked against a zod schema; a mismatch
@@ -165,24 +176,45 @@ Automated checks:
 
 ### Conformance by WCAG 2.2 AA area
 
-| Area (success criteria)                           | How it is met                                                                                                                                                                                                              | Automated evidence                                                                              | Manual verification                                    |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Text alternatives (1.1.1)                         | Decorative numerals, starfield and icons are `aria-hidden`; icon-only controls have accessible names                                                                                                                       | axe on every page and state (`accessibility.spec.js`), axe in component tests                   | Screen-reader pass pending                             |
-| Structure and relationships (1.3.1, 1.3.2, 2.4.6) | Landmarks, one `h1`, ordered headings, description lists, labelled lists and tabs                                                                                                                                          | axe page rules (`landmark-one-main`, `page-has-heading-one`, `region`) in Vitest and Playwright | Screen-reader pass pending                             |
-| Orientation and reflow (1.3.4, 1.4.10)            | Works in both orientations; one column at 320 px with no sideways scrolling                                                                                                                                                | `resize.spec.js` (rotation), `responsive.spec.js` (320 px reflow), `breakpoints.spec.js`        | Visual review at 1440, 390 and 320 px done             |
-| Labels and names (2.5.3, 3.3.2)                   | Visible labels on every field, accessible names that contain the visible text                                                                                                                                              | `FilmSearchForm.test.jsx`, axe                                                                  | —                                                      |
-| Contrast (1.4.3, 1.4.11)                          | Text 4.5:1 or more (most 7:1), borders and focus ring 3:1 or more                                                                                                                                                          | axe `color-contrast` in the browser on every page and state                                     | Visual review done                                     |
-| Resize, zoom and text spacing (1.4.4, 1.4.12)     | Relative units; no clipped text at 200 % zoom or with increased spacing                                                                                                                                                    | `responsive.spec.js`                                                                            | —                                                      |
-| Keyboard (2.1.1, 2.1.2)                           | Everything is a native control or a Radix widget; the sheet traps focus only while open and closes on Escape                                                                                                               | `keyboard.spec.js` (full journey by keyboard only)                                              | Done by the automated journey; no separate manual pass |
-| Pause, stop, hide (2.2.2, 2.3.3)                  | The crawl has Pause/Play; with reduced motion it is static text                                                                                                                                                            | `responsive.spec.js`, `OpeningCrawl.test.jsx`                                                   | —                                                      |
-| Bypass blocks and page titles (2.4.1, 2.4.2)      | Skip link to `<main>`; a title per page                                                                                                                                                                                    | `keyboard.spec.js`, page tests                                                                  | —                                                      |
-| Focus order and visibility (2.4.3, 2.4.7, 2.4.11) | Focus moves to the new heading on navigation and after Try again, to the loaded item after an inline Retry, back to the opener when the sheet closes; a gold focus ring, and no sticky header to cover the focused element | `keyboard.spec.js`, `retryFocus.test.jsx`, `filmDetail.test.jsx`                                | —                                                      |
-| Target size (2.5.8)                               | Controls at least 24 × 24 px (most 44 px)                                                                                                                                                                                  | `responsive.spec.js`                                                                            | —                                                      |
-| Language (3.1.1)                                  | `lang="en"`                                                                                                                                                                                                                | axe `html-has-lang`                                                                             | —                                                      |
-| Consistent navigation (3.2.3)                     | The same header, navigation and footer on every page                                                                                                                                                                       | Page tests                                                                                      | —                                                      |
-| Error handling (3.3.1, 3.3.3)                     | Field errors tied with `aria-invalid` and `aria-describedby`, a summary whose links focus each field, focus on the first invalid field                                                                                     | `FilmSearchForm.test.jsx`, `keyboard.spec.js`                                                   | —                                                      |
-| Status messages (4.1.3)                           | Results, loading, retrying, offline, errors and favorites are announced through live regions                                                                                                                               | Integration tests on `role="status"`, `role="alert"` and `aria-live`                            | Screen-reader pass pending                             |
-| Name, role, value (4.1.2)                         | Native elements and Radix primitives; tabs, dialog and toggle buttons expose their state                                                                                                                                   | axe, Testing Library role queries throughout                                                    | Screen-reader pass pending                             |
+Every WCAG 2.2 level A and AA success criterion, grouped by area. 4.1.1 Parsing is obsolete in
+WCAG 2.2 and left out.
+
+| Area (success criteria)                                                 | How it is met                                                                                                                                                                                                              | Automated evidence                                                                              | Manual verification                                    |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Text alternatives (1.1.1)                                               | Decorative numerals, starfield and icons are `aria-hidden`; icon-only controls have accessible names                                                                                                                       | axe on every page and state (`accessibility.spec.js`), axe in component tests                   | Screen-reader pass pending                             |
+| Time-based media (1.2.1 to 1.2.5)                                       | Not applicable: the app has no audio or video                                                                                                                                                                              | —                                                                                               | —                                                      |
+| Structure and relationships (1.3.1, 1.3.2, 2.4.6)                       | Landmarks, one `h1`, ordered headings, description lists, labelled lists and tabs                                                                                                                                          | axe page rules (`landmark-one-main`, `page-has-heading-one`, `region`) in Vitest and Playwright | Screen-reader pass pending                             |
+| Sensory characteristics (1.3.3)                                         | No instruction relies on shape, position or sound; errors name their field                                                                                                                                                 | `FilmSearchForm.test.jsx`                                                                       | —                                                      |
+| Orientation and reflow (1.3.4, 1.4.10)                                  | Works in both orientations; one column at 320 px with no sideways scrolling                                                                                                                                                | `resize.spec.js` (rotation), `responsive.spec.js` (320 px reflow), `breakpoints.spec.js`        | Visual review at 1440, 390 and 320 px done             |
+| Identify input purpose (1.3.5)                                          | Not applicable: no field asks for information about the user                                                                                                                                                               | —                                                                                               | —                                                      |
+| Use of color (1.4.1)                                                    | Color is never the only cue: the current section and links in text are underlined, a favorite's star is filled (and `aria-pressed`), errors are written out                                                                | axe (`link-in-text-block`), `FavoriteToggle.test.jsx`                                           | Visual review done                                     |
+| Audio control (1.4.2)                                                   | Not applicable: no audio                                                                                                                                                                                                   | —                                                                                               | —                                                      |
+| Contrast (1.4.3, 1.4.11)                                                | Text 4.5:1 or more (most 7:1), borders and focus ring 3:1 or more                                                                                                                                                          | axe `color-contrast` in the browser on every page and state                                     | Visual review done                                     |
+| Resize, zoom and text spacing (1.4.4, 1.4.12)                           | Relative units; no clipped text at 200 % zoom or with increased spacing                                                                                                                                                    | `responsive.spec.js`                                                                            | —                                                      |
+| Images of text (1.4.5)                                                  | None: even the episode numerals are real text in a web font                                                                                                                                                                | `numerals.spec.js`                                                                              | —                                                      |
+| Content on hover or focus (1.4.13)                                      | Nothing appears on hover or focus (no tooltips or popovers); hover only changes colors                                                                                                                                     | Nothing to test                                                                                 | Visual review done                                     |
+| Keyboard (2.1.1, 2.1.2)                                                 | Everything is a native control or a Radix widget; the sheet traps focus only while open and closes on Escape                                                                                                               | `keyboard.spec.js` (full journey by keyboard only)                                              | Done by the automated journey; no separate manual pass |
+| Character key shortcuts (2.1.4)                                         | None: the app defines no single-key shortcuts                                                                                                                                                                              | —                                                                                               | —                                                      |
+| Timing adjustable (2.2.1)                                               | No time limits on the user; a request timeout only ends a wait                                                                                                                                                             | —                                                                                               | —                                                      |
+| Pause, stop, hide (2.2.2, 2.3.3)                                        | The crawl has Pause/Play; with reduced motion it is static text                                                                                                                                                            | `responsive.spec.js`, `OpeningCrawl.test.jsx`                                                   | —                                                      |
+| Three flashes (2.3.1)                                                   | Nothing flashes; the starfield is static                                                                                                                                                                                   | —                                                                                               | —                                                      |
+| Bypass blocks and page titles (2.4.1, 2.4.2)                            | Skip link to `<main>`; a title per page                                                                                                                                                                                    | `keyboard.spec.js`, page tests                                                                  | —                                                      |
+| Focus order and visibility (2.4.3, 2.4.7, 2.4.11)                       | Focus moves to the new heading on navigation and after Try again, to the loaded item after an inline Retry, back to the opener when the sheet closes; a gold focus ring, and no sticky header to cover the focused element | `keyboard.spec.js`, `retryFocus.test.jsx`, `filmDetail.test.jsx`                                | —                                                      |
+| Link purpose (2.4.4)                                                    | Every link names its target ("A New Hope", "View full profile", a record's name); repeated buttons name theirs ("Retry loading character", "Favorite A New Hope")                                                          | axe (`link-name`, `button-name`), Testing Library queries by name                               | Screen-reader pass pending                             |
+| Multiple ways (2.4.5)                                                   | Main navigation, search, and links between related records                                                                                                                                                                 | Page and journey tests                                                                          | —                                                      |
+| Pointer input (2.5.1, 2.5.2, 2.5.4, 2.5.7)                              | Single clicks or taps on native buttons and links (which act on release); no gestures, device motion or dragging                                                                                                           | —                                                                                               | —                                                      |
+| Labels and names (2.5.3, 3.3.2)                                         | Visible labels on every field, accessible names that contain the visible text                                                                                                                                              | `FilmSearchForm.test.jsx`, axe                                                                  | —                                                      |
+| Target size (2.5.8)                                                     | Controls at least 24 × 24 px (most 44 px)                                                                                                                                                                                  | `responsive.spec.js`                                                                            | —                                                      |
+| Language (3.1.1)                                                        | `lang="en"`                                                                                                                                                                                                                | axe `html-has-lang`                                                                             | —                                                      |
+| Language of parts (3.1.2)                                               | Not applicable: all content is in English                                                                                                                                                                                  | —                                                                                               | —                                                      |
+| On focus and on input (3.2.1, 3.2.2)                                    | Focus never changes the page; editing a field never searches by itself (only Search or Enter); a tab only switches its panel                                                                                               | `FilmSearchForm.test.jsx`, `reactive.test.jsx`                                                  | —                                                      |
+| Consistent navigation (3.2.3)                                           | The same header, navigation and footer on every page                                                                                                                                                                       | Page tests                                                                                      | —                                                      |
+| Consistent identification (3.2.4)                                       | The same control has the same name on every page                                                                                                                                                                           | Testing Library queries by name                                                                 | —                                                      |
+| Consistent help (3.2.6)                                                 | Not applicable: the app offers no help mechanism (contact details, chat)                                                                                                                                                   | —                                                                                               | —                                                      |
+| Error handling (3.3.1, 3.3.3)                                           | Field errors tied with `aria-invalid` and `aria-describedby`, a summary whose links focus each field, focus on the first invalid field                                                                                     | `FilmSearchForm.test.jsx`, `keyboard.spec.js`                                                   | —                                                      |
+| Error prevention, redundant entry, authentication (3.3.4, 3.3.7, 3.3.8) | Not applicable: no legal or financial submissions, no multi-step forms, no sign-in                                                                                                                                         | —                                                                                               | —                                                      |
+| Name, role, value (4.1.2)                                               | Native elements and Radix primitives; tabs, dialog and toggle buttons expose their state                                                                                                                                   | axe, Testing Library role queries throughout                                                    | Screen-reader pass pending                             |
+| Status messages (4.1.3)                                                 | Results, loading, retrying, offline, errors and favorites are announced through live regions                                                                                                                               | Integration tests on `role="status"`, `role="alert"` and `aria-live`                            | Screen-reader pass pending                             |
 
 The automated checks prove the markup, focus and announcements are right. Only a person with a
 screen reader (NVDA and VoiceOver) can confirm how they are spoken, and that pass is still pending.
@@ -212,13 +244,25 @@ screen readers.
 
 The CSP is `default-src 'self'; connect-src 'self' https://swapi.info; img-src 'self' data:;
 font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self';
-form-action 'self'; object-src 'none'` (`'unsafe-inline'` styles are needed by Radix positioning;
-scripts stay strict). A `<meta>` CSP can't set `frame-ancestors`, and HSTS is a response header, so
-those belong on the host. For Azure Static Web Apps they are in
-`public/staticwebapp.config.json` (the build copies it into `dist/`): `frame-ancestors 'none'`
-(no framing, against clickjacking), HSTS, `nosniff` and `no-referrer`, plus the fallback that
-serves `index.html` for deep links such as `/films/1` (but not for missing files under
-`/assets/`). `test/config.test.js` checks it. Another host needs the same headers and fallback.
+form-action 'self'; object-src 'none'`. Scripts stay strict: no inline script, no `eval`.
+
+**Known limit: `style-src 'unsafe-inline'`.** The UI library needs it: when the character sheet
+opens, Radix's scroll lock (`react-remove-scroll`) adds a `<style>` element to the page, and
+without `'unsafe-inline'` the browser blocks it (checked by building without it: the CSP test then
+reports a `style-src-elem` violation). The risk is limited to injected CSS, not script. Removing it
+would take either a per-response nonce passed to that library (`get-nonce`), which needs a server
+to generate the nonce and is not possible on plain static hosting, or a dialog whose scroll lock
+doesn't inject styles.
+
+A `<meta>` CSP can't set `frame-ancestors`, and HSTS is a response header, so those belong on the
+host. For Azure Static Web Apps they are in `public/staticwebapp.config.json` (the build copies it
+into `dist/`): `frame-ancestors 'none'` (no framing, against clickjacking), HSTS, `nosniff`,
+`no-referrer`, `Cross-Origin-Opener-Policy: same-origin` (no other window can reach this one) and a
+`Permissions-Policy` that turns off every powerful feature the app doesn't use (camera,
+microphone, geolocation, payment, USB, serial, Bluetooth, sensors, screen capture and more), plus
+the fallback that serves `index.html` for deep links such as `/films/1` (but not for missing files
+under `/assets/`). `test/config.test.js` checks it. Another host needs the same headers and
+fallback.
 
 ## Supported browsers
 

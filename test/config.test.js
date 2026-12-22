@@ -24,11 +24,24 @@ describe('dev and preview servers', () => {
   })
 })
 
-// react-router needs Node >= 22.22.0 and jsdom ^22.22.2, so that is the floor.
+// react-router needs Node >= 22.22.0 and jsdom ^22.22.2, so 22.22.2 is the floor.
 describe('Node version', () => {
-  it('is declared in package.json and .nvmrc', () => {
-    expect(pkg.engines.node).toBe('>=22.22')
+  it('is declared in package.json and .nvmrc (the latest 22.22 patch release)', () => {
+    expect(pkg.engines.node).toBe('>=22.22.2')
     expect(readFileSync('.nvmrc', 'utf8').trim()).toBe('22.22')
+  })
+
+  it('stops npm install at once on an older Node (engine-strict)', () => {
+    expect(readFileSync('.npmrc', 'utf8')).toMatch(/^engine-strict=true$/m)
+  })
+
+  it('gives CodeSandbox and other dev containers a Node 22 image', () => {
+    // devcontainer.json allows comments; drop whole-line ones before parsing.
+    const text = readFileSync('.devcontainer/devcontainer.json', 'utf8').replace(
+      /^\s*\/\/.*$/gm,
+      '',
+    )
+    expect(JSON.parse(text).image).toBe('mcr.microsoft.com/devcontainers/javascript-node:22')
   })
 })
 
@@ -69,5 +82,50 @@ describe('static web app hosting config', () => {
     expect(headers['Strict-Transport-Security']).toMatch(/^max-age=\d{8,}; includeSubDomains$/)
     expect(headers['X-Content-Type-Options']).toBe('nosniff')
     expect(headers['Referrer-Policy']).toBe('no-referrer')
+  })
+
+  it('isolates the window from pages it opens or is opened by', () => {
+    expect(swa.globalHeaders['Cross-Origin-Opener-Policy']).toBe('same-origin')
+  })
+
+  it('turns off every powerful browser feature the app does not use', () => {
+    // "feature=()" grants the feature to no origin, this page included.
+    const denied = swa.globalHeaders['Permissions-Policy'].split(', ')
+    for (const feature of [
+      'camera',
+      'microphone',
+      'geolocation',
+      'payment',
+      'usb',
+      'serial',
+      'bluetooth',
+      'hid',
+      'midi',
+      'accelerometer',
+      'gyroscope',
+      'magnetometer',
+      'display-capture',
+      'screen-wake-lock',
+      'publickey-credentials-get',
+      'browsing-topics',
+    ]) {
+      expect(denied).toContain(`${feature}=()`)
+    }
+  })
+})
+
+// One Node version everywhere: .nvmrc (also behind package.json "engines").
+// Both CI pipelines must read it rather than repeat a version of their own.
+describe('CI Node version', () => {
+  it('GitHub Actions takes it from .nvmrc', () => {
+    const workflow = readFileSync('.github/workflows/ci.yml', 'utf8')
+    expect(workflow).toMatch(/node-version-file: \.nvmrc/)
+    expect(workflow).not.toMatch(/node-version: /)
+  })
+
+  it('the Azure pipeline takes it from .nvmrc', () => {
+    const pipeline = readFileSync('azure-pipelines.yml', 'utf8')
+    expect(pipeline).toMatch(/cat \.nvmrc/)
+    expect(pipeline).toMatch(/versionSpec: '\$\(nodeVersion\)'/)
   })
 })
