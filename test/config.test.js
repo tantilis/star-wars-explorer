@@ -51,3 +51,23 @@ describe('supported browsers', () => {
     expect(build.target).toEqual(['chrome111', 'edge111', 'firefox128', 'safari16.4'])
   })
 })
+
+// Hosting: Azure Static Web Apps reads public/staticwebapp.config.json (copied
+// into dist/ by the build). It must route deep links to the SPA and send the
+// headers a <meta> CSP can't (frame-ancestors, HSTS).
+describe('static web app hosting config', () => {
+  const swa = JSON.parse(readFileSync('public/staticwebapp.config.json', 'utf8'))
+
+  it('serves index.html for every route, but never for a missing asset', () => {
+    expect(swa.navigationFallback.rewrite).toBe('/index.html')
+    expect(swa.navigationFallback.exclude).toEqual(expect.arrayContaining(['/assets/*']))
+  })
+
+  it('sends the security headers a meta CSP cannot', () => {
+    const headers = swa.globalHeaders
+    expect(headers['Content-Security-Policy']).toBe("frame-ancestors 'none'")
+    expect(headers['Strict-Transport-Security']).toMatch(/^max-age=\d{8,}; includeSubDomains$/)
+    expect(headers['X-Content-Type-Options']).toBe('nosniff')
+    expect(headers['Referrer-Policy']).toBe('no-referrer')
+  })
+})

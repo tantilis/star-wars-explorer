@@ -185,19 +185,11 @@ The CSP is `default-src 'self'; connect-src 'self' https://swapi.info; img-src '
 font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self';
 form-action 'self'; object-src 'none'` (`'unsafe-inline'` styles are needed by Radix positioning;
 scripts stay strict). A `<meta>` CSP can't set `frame-ancestors`, and HSTS is a response header, so
-those belong on the host. For example, for Azure Static Web Apps (`staticwebapp.config.json`):
-
-```json
-{
-  "globalHeaders": {
-    "Content-Security-Policy": "frame-ancestors 'none'",
-    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer"
-  },
-  "navigationFallback": { "rewrite": "/index.html" }
-}
-```
+those belong on the host. For Azure Static Web Apps they are in
+`public/staticwebapp.config.json` (the build copies it into `dist/`): `frame-ancestors 'none'`
+(no framing, against clickjacking), HSTS, `nosniff` and `no-referrer`, plus the fallback that
+serves `index.html` for deep links such as `/films/1` (but not for missing files under
+`/assets/`). `test/config.test.js` checks it. Another host needs the same headers and fallback.
 
 ## Supported browsers
 
@@ -333,7 +325,7 @@ architecture, SOLID structure and test strategy specified up front.
 - Performance: prefetch a film and its characters on hover, and split the bundle (see Performance
   for what remains on the detail pages).
 - A screen-reader pass with NVDA and VoiceOver.
-- Host-level security headers (above) on the chosen host, and visual regression snapshots in CI.
+- Visual regression snapshots in CI.
 
 ## License
 
