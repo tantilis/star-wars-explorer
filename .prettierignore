@@ -6,5 +6,4 @@ lighthouse-report
 node_modules
 package-lock.json
 playwright-report
-src/components/ui
 test-results
