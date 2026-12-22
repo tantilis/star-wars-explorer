@@ -27,7 +27,8 @@ npm run dev          # http://localhost:5173
 | `npm run coverage`                  | The same, with a coverage report in `coverage/`                                                                                               |
 | `npm run e2e`                       | Playwright end-to-end tests against the production build, API mocked (Chromium desktop, tablet and phone; Firefox; WebKit desktop and iPhone) |
 | `npm run e2e:live`                  | Playwright smoke tests against the real swapi.info                                                                                            |
-| `npm run lighthouse`                | Lighthouse CI; fails unless the accessibility score is 100                                                                                    |
+| `npm run lighthouse`                | Lighthouse CI; fails if accessibility is below 100 or layout shift above 0.1, warns on speed (see Performance targets)                        |
+| `npm run size`                      | After a build: fails if the initial JavaScript is over its gzip budget                                                                        |
 | `npm run lint`                      | oxlint (React hooks rules, no `dangerouslySetInnerHTML`, …)                                                                                   |
 | `npm run build` / `npm run preview` | Production build and a local server for it                                                                                                    |
 
@@ -124,15 +125,15 @@ Written test-first. Four layers, all run in CI:
 
 | Layer       | Tool                           | Tests                                                          | What it covers                                                                                                                                                                                                                                                                  |
 | ----------- | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | Vitest                         | 201                                                            | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests                          |
+| Unit        | Vitest                         | 231                                                            | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests, config and tooling      |
 | UI          | Vitest + Testing Library       | 35                                                             | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                                            |
 | Integration | Vitest + Testing Library + MSW | 56                                                             | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, live updates without reload, telemetry |
-| End-to-end  | Playwright                     | 81 per mocked project (six projects, run counts below), 2 live | the built app in Chromium, Firefox and WebKit: journeys, errors, accessibility scans, keyboard-only use, breakpoint matrix, live resize and rotation, live updates, reflow/zoom/text spacing, reduced motion, CSP                                                               |
+| End-to-end  | Playwright                     | 82 per mocked project (six projects, run counts below), 2 live | the built app in Chromium, Firefox and WebKit: journeys, errors, accessibility scans, keyboard-only use, breakpoint matrix, live resize and rotation, live updates, reflow/zoom/text spacing, reduced motion, CSP                                                               |
 
-End-to-end runs per mocked project (ran / skipped by design): Chromium desktop 80 / 1, tablet
-44 / 37, phone 43 / 38, Firefox 79 / 2, WebKit 79 / 2, mobile Safari 42 / 39. The skips are
+End-to-end runs per mocked project (ran / skipped by design): Chromium desktop 81 / 1, tablet
+45 / 37, phone 44 / 38, Firefox 79 / 3, WebKit 79 / 3, mobile Safari 42 / 40. The skips are
 deliberate: the keyboard journey and the desktop breakpoint matrix don't run on touch devices,
-rotation only runs on them, and the layout-shift check needs Chromium's Layout Instability API.
+rotation only runs on them, and the layout-shift checks need Chromium's Layout Instability API.
 
 Coverage is about 98 % of lines, 97 % of statements, 95 % of branches and 95 % of functions
 (`npm run coverage`). It is gated: the run, and so CI, fails if coverage drops below 95 % of
@@ -348,30 +349,72 @@ without touching the app.
 
 ## Performance
 
-Lighthouse, mobile profile with simulated throttling, median of three runs of the production build
-(`vite preview`) against the live API:
+Lighthouse, mobile profile (see Performance targets for what it simulates), median of three runs
+of the production build (`vite preview`) against the live API. Before is the previous release,
+after is this one, measured the same way on the same machine:
 
-| Page         | Performance | Layout shift (CLS) | Largest paint (LCP) | Accessibility, best practices, SEO |
-| ------------ | ----------- | ------------------ | ------------------- | ---------------------------------- |
-| `/`          | 100         | 0                  | 0.9 s               | 100                                |
-| `/films/1`   | 87          | 0.084              | 3.7 s               | 100                                |
-| `/people/1`  | 88          | 0.084              | 3.7 s               | 100                                |
-| `/favorites` | 100         | 0                  | 0.9 s               | 100                                |
+| Page         | Performance | Largest paint (LCP) | Blocking time (TBT) | Layout shift (CLS) | Accessibility |
+| ------------ | ----------- | ------------------- | ------------------- | ------------------ | ------------- |
+| `/`          | 100 → 100   | 0.9 s → 0.9 s       | 16 ms → 16 ms       | 0 → 0              | 100           |
+| `/films/1`   | 87 → 88     | 3.7 s → 3.8 s       | 96 ms → 98 ms       | 0.084 → 0          | 100           |
+| `/people/1`  | 88 → 89     | 3.7 s → 3.7 s       | 16 ms → 14 ms       | 0.084 → 0          | 100           |
+| `/favorites` | 100 → 100   | 0.9 s → 0.9 s       | 0 ms → 0 ms         | 0 → 0              | 100           |
 
-Before the font fix the same runs gave 87, 73, 74 and 88, with CLS 0.24 to 0.33: the heading and
-body fonts arrived after the first render and rewrapped the text on phones. The build now preloads
-them and uses `font-display: optional` (`stableFonts` in `vite.config.js`; `e2e/specs/load.spec.js`
-fails on a shift), and `index.html` preconnects to the API. On a deep link to a detail page the
-content still waits for the script and then the API request, which is what the remaining LCP is;
-the small CLS there is the footer moving down as the data arrives (under 0.1 counts as good). CI
-numbers vary with the live API's latency from the runner.
+Initial JavaScript (the entry script every first visit downloads): 181.0 KB gzip, unchanged.
+
+**What changed:** on the detail pages the footer used to move down when the data arrived (CLS
+0.084). `<main>` now reserves at least the viewport's height (`min-h-dvh`), so the footer starts
+below the fold; `e2e/specs/load.spec.js` fails on a shift while late data or late fonts arrive.
+Earlier, preloading the fonts with `font-display: optional` took the pages from 87, 73, 74 and 88
+(CLS 0.24 to 0.33) to the numbers above, and `index.html` preconnects to the API.
+
+**Detail-page LCP stays above 2.5 s (about 3.7 s).** The largest content on a film or character
+page is the API's data, so on a deep link the browser downloads and runs the app's script, then
+asks the third-party swapi.info API, each a round trip on the simulated slow 4G connection. That
+is why the LCP assertion warns rather than fails. Two changes aimed at it were built, measured
+(same build, its own port, median of three, two rounds each) and left out, because Lighthouse
+showed no real improvement:
+
+- **Route-level code splitting** (`React.lazy` for the detail pages, an announced loading state
+  inside each page's error boundary). The initial JavaScript fell from 181.0 to 157.8 KB gzip, but
+  the detail pages scored 89 / 90 with LCP 3.6 to 3.7 s, against 88 to 89 / 89 to 90 and 3.7 to
+  3.8 s without it: within run-to-run variation, because the page's chunk becomes one more
+  request before the data. Splitting all four pages made `/` worse (LCP 0.9 s to 3.4 s).
+- **Starting the data request as soon as the route matches**, in parallel with the page's code:
+  LCP 3.56 s without it, 3.54 to 3.72 s with it.
+
+What would bring it under 2.5 s is putting the content in the HTML: SWAPI's data doesn't change,
+so each film and character page could be prerendered at build time. CI numbers also vary with the
+live API's latency from the runner.
+
+### Performance targets
+
+The thresholds below are the Core Web Vitals and Lighthouse bands, cited next to each assertion
+in `lighthouserc.mjs` and `scripts/check-bundle-size.js`. Core Web Vitals are defined for real
+users at the 75th percentile of page loads; the Lighthouse runs apply the same thresholds to the
+median of three lab runs.
+
+| Target                             | What it measures                                                                                              | Source                                                                                                                                                                                                     | Enforced                                                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| LCP ≤ 2.5 s                        | When the largest text block or image is painted                                                               | Core Web Vitals "good": [web.dev/articles/vitals](https://web.dev/articles/vitals), [web.dev/articles/lcp](https://web.dev/articles/lcp)                                                                   | Lighthouse **warn** (detail pages include the API round trip); real users: reported                                   |
+| INP ≤ 200 ms                       | Delay from a click, tap or key press to the next paint, over the whole visit                                  | Core Web Vitals "good": [web.dev/articles/inp](https://web.dev/articles/inp)                                                                                                                               | **Reported** from real users (web-vitals telemetry, when Application Insights is configured); TBT is the lab stand-in |
+| CLS ≤ 0.1                          | How far visible content moves without user input                                                              | Core Web Vitals "good": [web.dev/articles/cls](https://web.dev/articles/cls)                                                                                                                               | Lighthouse **error**; `load.spec.js` fails above 0.01                                                                 |
+| 75th percentile                    | Which page loads the three thresholds apply to                                                                | [web.dev/articles/defining-core-web-vitals-thresholds](https://web.dev/articles/defining-core-web-vitals-thresholds)                                                                                       | Applies to the reported real-user metrics                                                                             |
+| TBT ≤ 200 ms                       | Main-thread time blocked by long tasks while the page loads (lab proxy for INP)                               | Lighthouse "fast" on mobile, 0 to 200 ms: [developer.chrome.com/…/lighthouse-total-blocking-time](https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time)                 | Lighthouse **warn**                                                                                                   |
+| Performance score ≥ 90             | Lighthouse's weighted score of the metrics above                                                              | Lighthouse "good" band, 90 to 100: [developer.chrome.com/…/performance-scoring](https://developer.chrome.com/docs/lighthouse/performance/performance-scoring)                                              | Lighthouse **warn**                                                                                                   |
+| Initial JavaScript ≤ 186.5 KB gzip | The entry script and preloaded chunks, gzip-compressed                                                        | No universal standard; the practice of budgets: [web.dev/articles/performance-budgets-101](https://web.dev/articles/performance-budgets-101). Set to the measured 181.0 KB plus 3 % headroom, as a ratchet | `npm run size`, **error** (CI step after the build)                                                                   |
+| Test conditions                    | Lighthouse's mobile profile: 412 × 823 screen, simulated slow 4G (150 ms round trip, 1.6 Mbps), 4× slower CPU | [Lighthouse throttling docs](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md)                                                                                                      | Every Lighthouse run (median of three)                                                                                |
+
+Warnings don't fail CI because those metrics include the live third-party API's response time,
+which varies from run to run; they show in the Lighthouse step's output and report.
 
 ## CI/CD
 
 - **GitHub Actions** (`.github/workflows/ci.yml`, the running CI): install with `npm ci`, lint,
   formatting check, `npm audit`, unit/UI/integration tests with coverage, build, Playwright
   (mocked API: Chromium desktop, tablet and phone, Firefox, WebKit and mobile Safari), the
-  Lighthouse accessibility gate, then the live-API smoke tests (non-blocking). Reports are uploaded as artifacts.
+  JavaScript size budget, the Lighthouse gates (accessibility and layout shift fail the build, speed
+  warns), then the live-API smoke tests (non-blocking). Reports are uploaded as artifacts.
 - **Azure DevOps** (`azure-pipelines.yml`): the same steps, publishing JUnit test results,
   Cobertura coverage, the Playwright report and `dist/` as pipeline artifacts. It was validated
   against the Azure Pipelines YAML schema but has not been run, because there is no Azure DevOps
@@ -388,15 +431,15 @@ numbers vary with the live API's latency from the runner.
    it, then a commit (some tests, such as parts of the layout matrix, were added after the code); real-browser checks with screenshots at desktop and mobile
    widths after the UI was in place.
 4. **CI enforces it:** lint, dependency audit, unit/UI/integration tests, the build, Playwright
-   (including the accessibility specs) and the Lighthouse accessibility gate run on every push.
+   (including the accessibility specs), the size budget and the Lighthouse gates run on every push.
 
 The app was built with AI-assisted development, as the brief encouraged, working from the
 architecture, SOLID structure and test strategy specified up front.
 
 ## What I'd do next
 
-- Performance: prefetch a film and its characters on hover, and split the bundle (see Performance
-  for what remains on the detail pages).
+- Performance: prerender the film and character pages at build time, so a deep link's content is
+  in the HTML (see Performance for why code splitting and early requests were left out).
 - A screen-reader pass with NVDA and VoiceOver.
 - Visual regression snapshots in CI.
 
