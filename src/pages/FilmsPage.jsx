@@ -40,7 +40,7 @@ export function FilmsPage() {
   // Custom hooks: useFilms loads (and caches) every film through TanStack
   // Query; useSearchParams reads and writes the URL query string, like
   // ActivatedRoute.queryParamMap plus router.navigate in Angular.
-  const { films, isLoading, error, retry } = useFilms()
+  const { films, isLoading, isRetrying, error, retry } = useFilms()
   const [searchParams, setSearchParams] = useSearchParams()
   const telemetry = useTelemetry()
 
@@ -92,7 +92,7 @@ export function FilmsPage() {
 
       {/* Loading, then error, then results: a chained ternary picks exactly one. */}
       {isLoading ? (
-        <LoadingGrid variant="cards" label="Loading films" />
+        <LoadingGrid variant="cards" label="Loading films" retrying={isRetrying} />
       ) : error ? (
         <ErrorPanel title="The films could not be loaded" error={error} onRetry={retry} />
       ) : (

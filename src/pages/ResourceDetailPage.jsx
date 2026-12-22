@@ -40,7 +40,7 @@ function ResourceDetail({ kind, id }) {
   // How this kind is displayed (label, icon, facts, relations). The page itself
   // treats every kind the same way.
   const definition = getDefinition(kind)
-  const { data, isLoading, error, retry } = useResource(kind, id)
+  const { data, isLoading, isRetrying, error, retry } = useResource(kind, id)
   // Capitalised so JSX treats it as a component (<Icon />), not an HTML tag.
   const Icon = definition.icon
 
@@ -59,7 +59,7 @@ function ResourceDetail({ kind, id }) {
         {error ? (
           <ErrorPanel title={`This ${label} could not be loaded`} error={error} onRetry={retry} />
         ) : (
-          <LoadingGrid variant="list" label={`Loading ${label}`} />
+          <LoadingGrid variant="list" label={`Loading ${label}`} retrying={isRetrying} />
         )}
       </div>
     )

@@ -42,7 +42,7 @@ function FilmDetail({ id }) {
   const films = getDefinition('films')
   // Cached by TanStack Query: revisiting a film (within 30 minutes of leaving it) shows it
   // instantly, with no request.
-  const { data: film, isLoading, error, retry } = useResource('films', id)
+  const { data: film, isLoading, isRetrying, error, retry } = useResource('films', id)
   // useState: a value React keeps between renders; calling the setter re-renders
   // the component (like a field whose change triggers Angular's change detection).
   // The selected character outlives the sheet's close animation, so the sheet
@@ -63,7 +63,7 @@ function FilmDetail({ id }) {
         {error ? (
           <ErrorPanel title="This film could not be loaded" error={error} onRetry={retry} />
         ) : (
-          <LoadingGrid variant="list" label="Loading film" />
+          <LoadingGrid variant="list" label="Loading film" retrying={isRetrying} />
         )}
       </div>
     )

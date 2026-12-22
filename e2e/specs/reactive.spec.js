@@ -132,3 +132,28 @@ test('the crawl button pauses and plays, and says which it will do next', async 
   expect(await playState()).toBe('running')
   await expectNoReload(page)
 })
+
+test('going offline explains the wait, and the page loads once back online', async ({
+  page,
+  context,
+}) => {
+  await new FilmsPage(page).goto()
+  await markPage(page)
+
+  // The browser fires "offline"; queries for anything not yet cached pause.
+  await context.setOffline(true)
+  const offline = page.getByText(/You're offline/)
+  await expect(offline).toBeVisible()
+  // The film itself comes from the list already loaded; its characters can't load yet.
+  await page.getByRole('link', { name: 'A New Hope' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'A New Hope' })).toBeVisible()
+  const characters = page.getByRole('list', { name: 'Characters' })
+  await expect(characters.getByText('Loading character…').first()).toBeAttached()
+  await expect(characters.getByRole('button', { name: 'Luke Skywalker' })).toHaveCount(0)
+
+  // Back online: the paused requests resume by themselves and the message goes.
+  await context.setOffline(false)
+  await expect(characters.getByRole('button', { name: 'Luke Skywalker' })).toBeVisible()
+  await expect(offline).toHaveCount(0)
+  await expectNoReload(page)
+})

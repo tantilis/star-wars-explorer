@@ -21,21 +21,24 @@ import { createTestQueryClient } from './hookWrapper'
  *   pass a localStorage store to test persistence across a "reload"
  * @param {import('@/telemetry/createTelemetry').Telemetry} [options.telemetry]
  *   e.g. createFakeTelemetry(); omitted, AppProviders creates the default one
+ * @param {import('@tanstack/react-query').QueryClient} [options.queryClient]
+ *   defaults to a fresh client with retries off; pass one to test retry behavior
  * @returns Testing Library's render result plus `user`, a userEvent session
  *   that types and clicks like a real user (focus, key events, pointer events)
  */
 export function renderWithProviders(
   ui,
-  { route = '/', favoritesStore = createMemoryFavoritesStore(), telemetry } = {},
+  {
+    route = '/',
+    favoritesStore = createMemoryFavoritesStore(),
+    telemetry,
+    queryClient = createTestQueryClient(),
+  } = {},
 ) {
   const user = userEvent.setup()
   const view = render(
     <MemoryRouter initialEntries={[route]}>
-      <AppProviders
-        queryClient={createTestQueryClient()}
-        favoritesStore={favoritesStore}
-        telemetry={telemetry}
-      >
+      <AppProviders queryClient={queryClient} favoritesStore={favoritesStore} telemetry={telemetry}>
         {ui ?? <AppLayout />}
       </AppProviders>
     </MemoryRouter>,

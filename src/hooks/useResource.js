@@ -11,6 +11,7 @@ import { queryKeys } from './queryKeys'
  * @typedef {object} ResourceResult
  * @property {import('@/domain/types').SwapiResource | undefined} data undefined until loaded
  * @property {boolean} isLoading
+ * @property {boolean} isRetrying true while an automatic retry is under way
  * @property {import('@/api/errors').ApiError | null} error
  * @property {() => void} retry
  */
@@ -50,6 +51,8 @@ export function useResource(kind, id) {
     data: query.data,
     // isLoading (not isPending) is false for a disabled query, so "no id" never shows a spinner.
     isLoading: query.isLoading,
+    // A request failed and is being retried automatically (see queryClient.js).
+    isRetrying: query.failureCount > 0 && query.fetchStatus === 'fetching',
     error: query.error,
     retry: () => void query.refetch(),
   }

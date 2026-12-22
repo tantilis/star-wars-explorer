@@ -14,6 +14,7 @@ import { queryKeys } from './queryKeys'
  * @typedef {object} FilmsResult
  * @property {import('@/domain/types').Film[] | undefined} films undefined until loaded
  * @property {boolean} isLoading true until the first answer arrives
+ * @property {boolean} isRetrying true while an automatic retry is under way
  * @property {import('@/api/errors').ApiError | null} error
  * @property {() => void} retry fetch again (e.g. from an error panel)
  */
@@ -38,6 +39,8 @@ export function useFilms() {
   return {
     films: query.data,
     isLoading: query.isPending,
+    // A request failed and is being retried automatically (see queryClient.js).
+    isRetrying: query.failureCount > 0 && query.fetchStatus === 'fetching',
     error: query.error,
     retry: () => void query.refetch(), // void: discard the promise, so retry() returns nothing
   }

@@ -19,6 +19,10 @@ describe('defaultQueryOptions.retry', () => {
     expect(retry(0, new ApiError('http', 'u', 503))).toBe(true)
   })
 
+  it('never retries a timeout (the user has already waited the full timeout)', () => {
+    expect(retry(0, new ApiError('timeout', 'u'))).toBe(false)
+  })
+
   it('never retries a 404', () => {
     expect(retry(0, new ApiError('http', 'u', 404))).toBe(false)
   })

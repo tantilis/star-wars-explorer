@@ -8,6 +8,7 @@
 
 import { Link, NavLink } from 'react-router'
 import { useFavorites } from '@/favorites/FavoritesContext'
+import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { cn } from '@/lib/utils'
 
 // NavLink calls className with { isActive } so the current section can be
@@ -25,6 +26,7 @@ const navLink = ({ isActive }) =>
  */
 export function AppShell({ children }) {
   const { favorites } = useFavorites()
+  const online = useOnlineStatus()
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Skip link: the first focusable element; hidden until it receives
@@ -75,6 +77,17 @@ export function AppShell({ children }) {
         tabIndex={-1}
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none"
       >
+        {/* Offline: queries are paused (TanStack Query resumes them when the
+            connection returns), so say why nothing new is loading. The polite
+            live region is always rendered, so screen readers hear the message
+            when it appears. */}
+        <div aria-live="polite">
+          {!online && (
+            <p className="mb-6 rounded-md border border-gold/60 px-4 py-3">
+              You're offline. Anything still loading will finish when your connection is back.
+            </p>
+          )}
+        </div>
         {children}
       </main>
 
