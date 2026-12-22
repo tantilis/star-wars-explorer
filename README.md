@@ -1,0 +1,267 @@
+# Star Wars Explorer
+
+[![CI](https://github.com/tantilis/star-wars-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/tantilis/star-wars-explorer/actions/workflows/ci.yml)
+
+A React master/detail app over the live [Star Wars API](https://swapi.info): the films on the
+master page; a film's facts, opening crawl, characters, planets, starships, vehicles and species
+on the detail page; a character bio in a side sheet, plus full pages for every character, planet,
+starship, vehicle and species. Favorites persist between visits, and the film search is a
+validated form whose filters live in the URL.
+
+**Live sandbox:** _link added after the CodeSandbox import_
+
+All data is fetched live at runtime from `https://swapi.info/api` (e.g. `/films`, `/people/1`).
+Nothing is bundled or hard-coded; mocks exist only in the tests.
+
+## Run it
+
+Requires Node 22+.
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+```
+
+| Command                             | What it does                                                                            |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `npm test`                          | Unit, UI and integration tests (Vitest)                                                 |
+| `npm run coverage`                  | The same, with a coverage report in `coverage/`                                         |
+| `npm run e2e`                       | Playwright end-to-end tests against the production build, API mocked (desktop + mobile) |
+| `npm run e2e:live`                  | Playwright smoke tests against the real swapi.info                                      |
+| `npm run lighthouse`                | Lighthouse CI; fails unless the accessibility score is 100                              |
+| `npm run lint`                      | oxlint (React hooks rules, no `dangerouslySetInnerHTML`, …)                             |
+| `npm run build` / `npm run preview` | Production build and a local server for it                                              |
+
+First Playwright run: `npx playwright install chromium`.
+
+**CodeSandbox:** the sandbox runs the app (`npm run dev`, port 5173) and the Vitest suites.
+Playwright and Lighthouse need real browsers, so they run locally and in CI (see the CI badge).
+
+## Stack
+
+Vite 8 · React 19 (JavaScript, JSX) · React Router 8 · TanStack Query 5 · Tailwind CSS 4 +
+shadcn/ui (Radix) · zod · react-hook-form · lucide icons · Vitest 5 + Testing Library + MSW 3 ·
+Playwright + axe-core · Lighthouse CI · GitHub Actions (and an Azure DevOps pipeline).
+
+## Architecture
+
+Layers, each with one job; dependencies point inwards only.
+
+```
+  pages/        route components: compose hooks + components (FilmsPage, FilmDetailPage, ...)
+    │
+    ├── components/   presentational: props in, markup out, never fetch (FilmCard, RelatedList, ...)
+    │
+    └── hooks/        data access via TanStack Query (useFilms, useResource, useResources)
+          │
+          api/        SwapiClient contract + HTTP implementation (timeouts, typed errors, validation)
+          │
+          domain/     schemas, ids, formatters, sorting/filtering — pure functions, no React
+
+  resources/registry.js   describes each SWAPI kind (fields, relations, routes) for the generic pages
+  favorites/              favorites state: pure reducer + storage behind a FavoritesStore contract
+  telemetry/              optional telemetry behind a Telemetry contract
+  app/                    providers, routes, error boundary
+```
+
+Every dependency a component needs (API client, favorites store, telemetry, query cache) is
+provided through React context by `app/AppProviders.jsx`, and each can be injected, which is
+how the tests swap in fakes.
+
+### SOLID, file by file
+
+- **Single responsibility:** `api/httpSwapiClient.js` only talks HTTP; `domain/format.js` only
+  formats; `hooks/` only fetch and cache; `components/` only render; `pages/` only compose. No
+  component both fetches and renders (`pages/RelatedResources.jsx` is the container that feeds
+  the presentational `components/RelatedList.jsx`).
+- **Open/closed:** `resources/registry.js` describes each kind of record. One generic
+  `pages/ResourceDetailPage.jsx` renders people, planets, starships, vehicles and species; a new
+  kind or field is a registry entry, not a page change.
+- **Liskov substitution:** every SWAPI record has `url`, `created` and `edited`, so lists, links
+  and favorites accept any of them. The real client and the test fake are interchangeable; the
+  contract tests (`*.contract.test.js`) prove it, as do the two `FavoritesStore` implementations.
+- **Interface segregation:** small contracts: `SwapiClient` has three methods; hooks return only
+  `{ data, isLoading, error, retry }`; components take just the props they render.
+- **Dependency inversion:** components and hooks depend on the `SwapiClient`, `FavoritesStore`
+  and `Telemetry` contracts (JSDoc `@typedef`s), never on `fetch`, `localStorage` or a vendor
+  SDK. `app/AppProviders.jsx` picks the implementations.
+
+### Design decisions and trade-offs
+
+- **Per-record fetching** (`/people/1`, as the brief's example) with a session cache, rather than
+  downloading whole collections. A film page loads only the characters it lists, in parallel; a
+  character shared by several films is fetched once. Trade-off: more requests on a cold film page
+  (the alternative, one `/people` call of ~45 KB, would be fewer requests but more data up front).
+- **`staleTime: Infinity`:** SWAPI data never changes, so a record is fetched once per session.
+  Retries: 2 for network errors, timeouts and 5xx; none for 4xx.
+- **One failure never hides the rest:** each linked record is its own query; a failed one shows an
+  inline "Couldn't load this character" with its own retry.
+- **Validated at the boundary:** every response is checked against a zod schema; a mismatch
+  becomes a clear "unexpected data" error instead of a broken page.
+- **JavaScript with JSDoc:** the public contracts are documented as JSDoc types (editor help);
+  runtime safety comes from the zod schemas and the contract tests.
+- **Bio in a side sheet** keeps the film in view; "View full profile" opens the full page.
+
+## Testing
+
+Written test-first. Four layers, all run in CI:
+
+| Layer       | Tool                           | Tests                                            | What it covers                                                                                                                                                                                                                                         |
+| ----------- | ------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit        | Vitest                         | 182                                              | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests |
+| UI          | Vitest + Testing Library       | 33                                               | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                   |
+| Integration | Vitest + Testing Library + MSW | 37                                               | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, telemetry     |
+| End-to-end  | Playwright                     | 40 per mocked project (desktop + mobile), 2 live | the built app in Chromium: journeys, errors, accessibility scans, keyboard-only use, reflow/zoom/text spacing, reduced motion, CSP                                                                                                                     |
+
+Line coverage is about 98 % (`npm run coverage`). Queries in the tests use roles and labels
+(`getByRole`, `getByLabelText`), which doubles as an accessibility check.
+
+## Accessibility
+
+**Target:** Section 508 (which incorporates WCAG 2.0 A/AA), tested against **WCAG 2.2 AA**.
+
+What the app does:
+
+- Semantic landmarks (header, nav, main, footer), one `h1` per page, ordered headings, facts as
+  description lists, real buttons and links, `lang="en"`.
+- Keyboard: skip link, visible gold focus ring on everything, no traps; the character sheet traps
+  focus while open, closes on Escape and returns focus to the button that opened it.
+- Route changes: the page title updates ("A New Hope — Star Wars Explorer"), focus moves to the
+  new heading and a polite live region announces it.
+- Status messages: loading, result counts ("3 films match"), errors and favorite counts are
+  announced (`role="status"`, `role="alert"`, `aria-live`).
+- Motion: the opening crawl has a Pause/Play button and is plain text when "reduce motion" is on;
+  the starfield is static.
+- Visual: text contrast of 4.5:1 or more everywhere, most text 7:1 or more (gold on navy is about
+  16:1); form borders and focus ring 3:1 or more; reflows at 320 px; works at 200 % zoom and with increased text spacing; controls are
+  at least 24 × 24 px; forced-colors (high contrast) mode supported.
+- Forms: visible labels; errors tied to their field (`aria-invalid`, `aria-describedby`), an error
+  summary announced on submit, focus moved to the first invalid field.
+
+Automated checks:
+
+- axe-core in every component and page test (Vitest), expecting zero violations of any impact
+  (contrast is checked in the browser, where colors are real).
+- Playwright: axe scans of every page and state (list, loading, empty search, invalid search, each
+  detail tab, sheet open, every resource page, favorites, not found, API error) with the tags
+  `section508`, `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, expecting `[]`; a
+  keyboard-only journey; focus visibility; 320 px reflow; 200 % zoom; text spacing; reduced
+  motion; target size.
+- Lighthouse CI: the accessibility score must be 100 on the films list, a film, a character and
+  favorites (it is 100 on all four).
+
+Manual checks done: a visual review of every page with live data at 1440, 390 and 320 px.
+Keyboard-only use is covered by the automated Playwright journey rather than a separate manual
+pass, and no screen-reader session was run; the screen-reader behaviour above is checked through
+roles, names and live regions in the automated tests.
+
+Known limitations: forced-colors (Windows High Contrast) styling has been written but not checked
+on Windows; the opening crawl's 3D tilt is purely visual, and its full text is always available to
+screen readers.
+
+## Security
+
+| Control                                                                                                               | Where                                                     | Tested by                                                     |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
+| Every API response validated with zod; a mismatch is an error, not a broken page                                      | `domain/schemas.js`, `api/httpSwapiClient.js`             | `httpSwapiClient.test.js`, `schemas.test.js`                  |
+| Requests only to `https://swapi.info/api/<kind>/<numeric id>` (allowlist); anything else is refused without a request | `api/httpSwapiClient.js`                                  | `httpSwapiClient.test.js`                                     |
+| Route params validated before any fetch                                                                               | `pages/isValidId.js`, `pages/ResourceDetailPage.jsx`      | `errors.test.jsx`                                             |
+| No cookies or referrer sent (`credentials: "omit"`, `referrerPolicy: "no-referrer"`)                                  | `api/httpSwapiClient.js`                                  | unit test + `security.spec.js`                                |
+| HTTPS-only API base URL                                                                                               | `api/httpSwapiClient.js`                                  | unit test                                                     |
+| No `dangerouslySetInnerHTML`; external links `rel="noopener noreferrer"`                                              | lint rules `react/no-danger`, `react/jsx-no-target-blank` | `npm run lint` in CI                                          |
+| Content-Security-Policy `<meta>` in the production build                                                              | `vite.config.js`                                          | `security.spec.js` (no CSP violations through a full journey) |
+| Stored favorites validated on load (corrupt or tampered storage falls back to empty)                                  | `favorites/favoritesStore.js`                             | `favoritesStore.test.js`                                      |
+| Dependency audit (`npm audit --audit-level=high`), lockfile + `npm ci`, Dependabot                                    | CI, `.github/dependabot.yml`                              | CI                                                            |
+
+The CSP is `default-src 'self'; connect-src 'self' https://swapi.info; img-src 'self' data:;
+font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self';
+form-action 'self'; object-src 'none'` (`'unsafe-inline'` styles are needed by Radix positioning;
+scripts stay strict). A `<meta>` CSP can't set `frame-ancestors`, and HSTS is a response header, so
+those belong on the host. For example, for Azure Static Web Apps (`staticwebapp.config.json`):
+
+```json
+{
+  "globalHeaders": {
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer"
+  },
+  "navigationFallback": { "rewrite": "/index.html" }
+}
+```
+
+## Responsive design
+
+Tailwind's breakpoint prefixes compile to plain `min-width` media queries:
+`sm:` = `@media (width >= 40rem)` (640 px), `md:` = 768 px, `lg:` = 1024 px. The layout is
+mobile-first:
+
+| Width     | Films list                               | Film page                                            | Related lists |
+| --------- | ---------------------------------------- | ---------------------------------------------------- | ------------- |
+| < 640 px  | one column; search fields stacked        | numeral hidden, facts in one column, tabs wrap       | one column    |
+| ≥ 640 px  | one column; search fields in two columns | large outlined episode numeral, facts in two columns | two columns   |
+| ≥ 768 px  | two columns of film cards                | —                                                    | —             |
+| ≥ 1024 px | search fields in one row                 | —                                                    | three columns |
+
+Two media queries are written by hand in `src/index.css`: `prefers-reduced-motion: reduce` (stops
+all animation) and `forced-colors: active` (system colors for the focus ring and crawl). The
+Playwright mobile project (Pixel 7) and the 320 px reflow tests check the layout.
+
+## Observability
+
+Telemetry goes through a small `Telemetry` contract (`trackPageView`, `trackEvent`,
+`trackException`, `trackMetric`) provided through context, so no component depends on a vendor
+SDK:
+
+- **Page views** on every route change; **exceptions** from failed API requests (URL and error
+  kind) and from the error boundary; **events** for favorites and searches (flags only, never the
+  search text); **Core Web Vitals** (LCP, INP, CLS) as metrics.
+- **Development:** logged to the console (`[telemetry] …`). **Production:** silent unless
+  configured.
+- **Azure Application Insights:** set `VITE_APPINSIGHTS_CONNECTION_STRING` (e.g. in an untracked
+  `.env.local` or the build pipeline's secrets). The SDK is then loaded on demand as a separate
+  chunk, and the CSP allows its ingestion endpoint. Nothing personal is ever sent.
+
+The same contract could be implemented for Google Analytics or a Splunk HTTP Event Collector
+without touching the app.
+
+## CI/CD
+
+- **GitHub Actions** (`.github/workflows/ci.yml`, the running CI): install with `npm ci`, lint,
+  formatting check, `npm audit`, unit/UI/integration tests with coverage, build, Playwright
+  (mocked, desktop and mobile), the Lighthouse accessibility gate, then the live-API smoke tests
+  (non-blocking). Reports are uploaded as artifacts.
+- **Azure DevOps** (`azure-pipelines.yml`): the same steps, publishing JUnit test results,
+  Cobertura coverage, the Playwright report and `dist/` as pipeline artifacts. It was validated
+  against the Azure Pipelines YAML schema but has not been run, because there is no Azure DevOps
+  project connected to this repository.
+
+## How this was built
+
+1. **Design first:** requirements from the brief; three approaches compared (shadcn/ui + Tailwind,
+   React-Bootstrap, MUI) and the trade-offs recorded (data fetching strategy, caching, how to show
+   a bio, theme).
+2. **Implementation plan:** architecture, SOLID structure, test strategy, accessibility and
+   security requirements, and the tasks in order, all specified before any code.
+3. **Test-first development, task by task:** each behaviour started as a failing test, then the
+   code to pass it, then a commit; real-browser checks with screenshots at desktop and mobile
+   widths after the UI was in place.
+4. **CI enforces it:** lint, dependency audit, unit/UI/integration tests, the build, Playwright
+   (including the accessibility specs) and the Lighthouse accessibility gate run on every push.
+
+The app was built with AI-assisted development, as the brief encouraged, working from the
+architecture, SOLID structure and test strategy specified up front.
+
+## What I'd do next
+
+- Performance: split the detail routes into lazy-loaded chunks and prefetch a film's characters on
+  hover (Lighthouse performance is 57–87 on a throttled mobile profile; accessibility and best
+  practices are 100).
+- A screen-reader pass with NVDA and VoiceOver.
+- Host-level security headers (above) on the chosen host, and visual regression snapshots in CI.
+
+## License
+
+MIT. Star Wars data from [swapi.info](https://swapi.info); Star Wars is a trademark of Lucasfilm
+Ltd. This is a non-commercial demo.

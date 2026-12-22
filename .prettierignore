@@ -1,8 +1,10 @@
-dist
+.lighthouseci
 coverage
-playwright-report
-test-results
+dist
+docs
+lighthouse-report
 node_modules
 package-lock.json
+playwright-report
 src/components/ui
-docs
+test-results

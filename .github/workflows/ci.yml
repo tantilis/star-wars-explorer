@@ -1,0 +1,73 @@
+# Continuous integration: every push and pull request must pass lint, the
+# dependency audit, the unit/UI/integration tests (with coverage), the build,
+# the mocked Playwright suite (including the accessibility specs) and the
+# Lighthouse accessibility gate. The live-API smoke tests run last and don't
+# block (swapi.info is a third-party service we don't control).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install (exactly what the lockfile says)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npx prettier --check .
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Unit, UI and integration tests with coverage
+        run: npm run test:ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests (mocked API, desktop and mobile)
+        run: npm run e2e
+
+      - name: Lighthouse accessibility gate (score must be 100)
+        run: npm run lighthouse
+
+      - name: Live API smoke tests (non-blocking)
+        run: npm run e2e:live
+        continue-on-error: true
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            coverage/
+            playwright-report/
+            test-results/
+            lighthouse-report/
+          retention-days: 14

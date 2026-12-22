@@ -66,7 +66,7 @@ export default defineConfig(({ mode }) => ({
       provider: 'v8',
       include: ['src/**/*.{js,jsx}'],
       exclude: ['src/**/*.test.{js,jsx}', 'src/main.jsx', 'src/components/ui/**'],
-      reporter: ['text-summary', 'text', 'html'],
+      reporter: ['text-summary', 'html', 'cobertura', 'lcov'],
     },
   },
 }))

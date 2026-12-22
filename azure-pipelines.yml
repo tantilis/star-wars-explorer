@@ -1,0 +1,95 @@
+# Azure DevOps pipeline, mirroring .github/workflows/ci.yml.
+# Not connected to a live Azure DevOps project (the running CI is GitHub
+# Actions); it is ready to use by creating a pipeline from this file.
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  npm_config_cache: $(Pipeline.Workspace)/.npm
+  CI: 'true'
+
+steps:
+  - task: NodeTool@0
+    displayName: Use Node 22
+    inputs:
+      versionSpec: '22.x'
+
+  - task: Cache@2
+    displayName: Cache npm
+    inputs:
+      key: 'npm | "$(Agent.OS)" | package-lock.json'
+      path: $(npm_config_cache)
+
+  - script: npm ci
+    displayName: Install (exactly what the lockfile says)
+
+  - script: npm run lint
+    displayName: Lint
+
+  - script: npx prettier --check .
+    displayName: Check formatting
+
+  - script: npm audit --audit-level=high
+    displayName: Audit dependencies
+
+  - script: npm run test:ci
+    displayName: Unit, UI and integration tests with coverage
+
+  - task: PublishTestResults@2
+    displayName: Publish Vitest results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: test-results/vitest-junit.xml
+      testRunTitle: Unit, UI and integration
+
+  - task: PublishCodeCoverageResults@2
+    displayName: Publish coverage
+    condition: succeededOrFailed()
+    inputs:
+      summaryFileLocation: coverage/cobertura-coverage.xml
+
+  - script: npm run build
+    displayName: Build
+
+  - script: npx playwright install --with-deps chromium
+    displayName: Install Playwright browser
+
+  - script: npm run e2e
+    displayName: End-to-end tests (mocked API)
+
+  - task: PublishTestResults@2
+    displayName: Publish Playwright results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: test-results/e2e-junit.xml
+      testRunTitle: End-to-end (Playwright)
+
+  - script: npm run lighthouse
+    displayName: Lighthouse accessibility gate (score must be 100)
+
+  - script: npm run e2e:live
+    displayName: Live API smoke tests (non-blocking)
+    continueOnError: 'true'
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publish Playwright report
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: playwright-report
+      artifact: playwright-report
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publish build
+    inputs:
+      targetPath: dist
+      artifact: dist
