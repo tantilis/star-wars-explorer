@@ -30,10 +30,13 @@ export function FilmCard({ film }) {
     // The title link is stretched over the whole card (after:inset-0), so the
     // card is one big target while screen readers hear just the title.
     <li className="group relative flex min-w-0 gap-3 rounded-lg border bg-card/80 p-4 sm:gap-5 sm:p-5 transition-colors focus-within:border-gold hover:border-gold">
-      {/* The big outlined numeral is decoration; "Episode IV" below is the readable text. */}
+      {/* The big numeral is decoration (aria-hidden); "Episode IV" below is the readable text.
+          Filled gold in the serif face (14.7:1 on the card), so I, II and III read as
+          numerals; data-episode-numeral is how the Playwright visual check finds it. */}
       <span
         aria-hidden="true"
-        className="w-12 shrink-0 font-heading text-4xl sm:w-20 sm:text-6xl leading-none font-black text-transparent [-webkit-text-stroke:1.5px_var(--gold)] [font-stretch:75%]"
+        data-episode-numeral
+        className="w-14 shrink-0 font-numeral text-3xl leading-none font-bold text-gold sm:w-24 sm:text-5xl"
       >
         {episode}
       </span>

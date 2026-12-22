@@ -73,10 +73,12 @@ function FilmDetail({ id }) {
     <article className="flex flex-col gap-10">
       <header className="relative flex flex-col gap-4">
         {/* Decorative giant episode numeral; aria-hidden so screen readers skip it
-            (the "Episode IV" line below carries the same information). */}
+            (the "Episode IV" line below carries the same information). Filled gold at 50%
+            opacity is still about 4.4:1 on the background, above the 3:1 for graphics. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-6 right-0 hidden sm:block font-heading text-[9rem] leading-none font-black text-transparent opacity-40 select-none [-webkit-text-stroke:2px_var(--gold)] [font-stretch:75%] sm:text-[12rem]"
+          data-episode-numeral
+          className="pointer-events-none absolute -top-4 right-0 hidden font-numeral text-[8rem] leading-none font-bold text-gold opacity-50 select-none sm:block sm:text-[10rem]"
         >
           {toRoman(film.episode_id)}
         </span>

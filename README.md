@@ -109,7 +109,7 @@ Written test-first. Four layers, all run in CI:
 | Unit        | Vitest                         | 185                                              | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests |
 | UI          | Vitest + Testing Library       | 34                                               | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                   |
 | Integration | Vitest + Testing Library + MSW | 40                                               | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, telemetry     |
-| End-to-end  | Playwright                     | 41 per mocked project (desktop + mobile), 2 live | the built app in Chromium: journeys, errors, accessibility scans, keyboard-only use, reflow/zoom/text spacing, reduced motion, CSP                                                                                                                     |
+| End-to-end  | Playwright                     | 43 per mocked project (desktop + mobile), 2 live | the built app in Chromium: journeys, errors, accessibility scans, keyboard-only use, reflow/zoom/text spacing, reduced motion, CSP                                                                                                                     |
 
 Line coverage is about 98 % (`npm run coverage`). Queries in the tests use roles and labels
 (`getByRole`, `getByLabelText`), which doubles as an accessibility check.
@@ -195,12 +195,12 @@ Tailwind's breakpoint prefixes compile to plain `min-width` media queries:
 `sm:` = `@media (width >= 40rem)` (640 px), `md:` = 768 px, `lg:` = 1024 px. The layout is
 mobile-first:
 
-| Width     | Films list                               | Film page                                            | Related lists |
-| --------- | ---------------------------------------- | ---------------------------------------------------- | ------------- |
-| < 640 px  | one column; search fields stacked        | numeral hidden, facts in one column, tabs wrap       | one column    |
-| ≥ 640 px  | one column; search fields in two columns | large outlined episode numeral, facts in two columns | two columns   |
-| ≥ 768 px  | two columns of film cards                | —                                                    | —             |
-| ≥ 1024 px | search fields in one row                 | —                                                    | three columns |
+| Width     | Films list                               | Film page                                          | Related lists |
+| --------- | ---------------------------------------- | -------------------------------------------------- | ------------- |
+| < 640 px  | one column; search fields stacked        | numeral hidden, facts in one column, tabs wrap     | one column    |
+| ≥ 640 px  | one column; search fields in two columns | large serif episode numeral , facts in two columns | two columns   |
+| ≥ 768 px  | two columns of film cards                | —                                                  | —             |
+| ≥ 1024 px | search fields in one row                 | —                                                  | three columns |
 
 Two media queries are written by hand in `src/index.css`: `prefers-reduced-motion: reduce` (stops
 all animation) and `forced-colors: active` (system colors for the focus ring and crawl). The

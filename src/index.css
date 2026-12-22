@@ -13,14 +13,21 @@
 @import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource/news-cycle/400.css';
 @import '@fontsource/news-cycle/700.css';
+/* Cinzel (Roman inscription capitals), only the latin 700 file: it is used
+   just for the episode numerals, which are only the letters I, V and X. */
+@import '@fontsource/cinzel/latin-700.css';
 
 /* Tailwind v4 theme: each --color-x here creates utilities such as bg-x and
    text-x. "inline" makes them use the var(--x) value directly, so the colours
    are defined once, in :root below. */
 @theme inline {
-  /* Display: Archivo (variable width) for titles and episode numerals.
+  /* Display: Archivo (variable width) for titles.
+     Numerals: Cinzel, a serif whose I has serifs, so "I", "II" and "III" read as
+     Roman numerals at any size (a sans-serif I is a bare bar, and an outlined
+     one looked like a missing-glyph box).
      Body: News Cycle, a revival of News Gothic, the typeface of the opening crawl. */
   --font-heading: 'Archivo Variable', 'Arial Narrow', sans-serif;
+  --font-numeral: 'Cinzel', 'Times New Roman', serif;
   --font-sans: 'News Cycle', 'Franklin Gothic Medium', Arial, sans-serif;
   --color-gold: var(--gold);
   --color-surface: var(--surface);
