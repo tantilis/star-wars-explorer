@@ -13,6 +13,7 @@ import {
   filtersToSearchParams,
 } from '@/domain/filmFilters'
 import { useFilms } from '@/hooks/useFilms'
+import { useTelemetry } from '@/telemetry/TelemetryContext'
 
 const currentYear = new Date().getFullYear()
 
@@ -25,6 +26,7 @@ function resultMessage(count, total, filtered) {
 export function FilmsPage() {
   const { films, isLoading, error, retry } = useFilms()
   const [searchParams, setSearchParams] = useSearchParams()
+  const telemetry = useTelemetry()
   const filters = filtersFromSearchParams(searchParams, currentYear)
   const filtered = searchParams.toString() !== ''
   const results = films ? applyFilmFilters(films, filters) : []
@@ -46,7 +48,15 @@ export function FilmsPage() {
         key={searchParams.toString()}
         initial={filters}
         currentYear={currentYear}
-        onSubmit={(next) => setSearchParams(filtersToSearchParams(next))}
+        onSubmit={(next) => {
+          setSearchParams(filtersToSearchParams(next))
+          // Flags only: the search text itself is never sent.
+          telemetry.trackEvent('film_search', {
+            hasText: next.q !== '',
+            hasYears: next.from !== '' || next.to !== '',
+            sort: next.sort,
+          })
+        }}
         onReset={() => setSearchParams({})}
       />
 

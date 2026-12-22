@@ -12,6 +12,10 @@ import {
 } from '@/favorites/favoritesStore'
 import { FavoritesProvider } from '@/favorites/FavoritesContext'
 import { createQueryClient } from '@/hooks/queryClient'
+import { config } from '@/config'
+import { createTelemetry } from '@/telemetry/createTelemetry'
+import { TelemetryContext } from '@/telemetry/TelemetryContext'
+import { useTelemetryWiring } from '@/telemetry/useTelemetryWiring'
 
 function defaultFavoritesStore() {
   return typeof localStorage === 'undefined'
@@ -19,19 +23,23 @@ function defaultFavoritesStore() {
     : createLocalStorageFavoritesStore(localStorage)
 }
 
-export function AppProviders({ client, queryClient, favoritesStore, children }) {
+export function AppProviders({ client, queryClient, favoritesStore, telemetry, children }) {
   // useState(() => ...) creates each default once per app, not on every render.
   const [swapi] = useState(() => client ?? createHttpSwapiClient())
   const [queries] = useState(() => queryClient ?? createQueryClient())
   const [store] = useState(() => favoritesStore ?? defaultFavoritesStore())
+  const [tracker] = useState(() => telemetry ?? createTelemetry(config.telemetry))
+  useTelemetryWiring(queries, tracker)
 
   return (
-    <QueryClientProvider client={queries}>
-      <SwapiClientProvider client={swapi}>
-        <FavoritesProvider store={store}>
-          <AnnouncerProvider>{children}</AnnouncerProvider>
-        </FavoritesProvider>
-      </SwapiClientProvider>
-    </QueryClientProvider>
+    <TelemetryContext value={tracker}>
+      <QueryClientProvider client={queries}>
+        <SwapiClientProvider client={swapi}>
+          <FavoritesProvider store={store}>
+            <AnnouncerProvider>{children}</AnnouncerProvider>
+          </FavoritesProvider>
+        </SwapiClientProvider>
+      </QueryClientProvider>
+    </TelemetryContext>
   )
 }

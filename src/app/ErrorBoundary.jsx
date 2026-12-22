@@ -4,8 +4,12 @@
 import { Component } from 'react'
 import { Button } from '@/components/ui/button'
 import { ErrorPanel } from '@/components/ErrorPanel'
+import { TelemetryContext } from '@/telemetry/TelemetryContext'
 
 export class ErrorBoundary extends Component {
+  // Class components read context through contextType.
+  static contextType = TelemetryContext
+
   state = { error: null }
 
   static getDerivedStateFromError(error) {
@@ -13,7 +17,7 @@ export class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    // A real deployment would report this to a monitoring service.
+    this.context.trackException(error, { source: 'render' })
     console.error('Unhandled rendering error', error, info.componentStack)
   }
 

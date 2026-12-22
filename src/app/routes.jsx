@@ -7,6 +7,7 @@ import { FilmDetailPage } from '@/pages/FilmDetailPage'
 import { FilmsPage } from '@/pages/FilmsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ResourceDetailPage } from '@/pages/ResourceDetailPage'
+import { PageViewTracker } from '@/telemetry/PageViewTracker'
 import { ErrorBoundary } from './ErrorBoundary'
 
 export function AppRoutes() {
@@ -29,6 +30,7 @@ export function AppLayout() {
       <ErrorBoundary key={location.pathname}>
         <AppRoutes />
       </ErrorBoundary>
+      <PageViewTracker />
     </AppShell>
   )
 }

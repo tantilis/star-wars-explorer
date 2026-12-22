@@ -12,12 +12,16 @@ import { createTestQueryClient } from './hookWrapper'
 
 export function renderWithProviders(
   ui,
-  { route = '/', favoritesStore = createMemoryFavoritesStore() } = {},
+  { route = '/', favoritesStore = createMemoryFavoritesStore(), telemetry } = {},
 ) {
   const user = userEvent.setup()
   const view = render(
     <MemoryRouter initialEntries={[route]}>
-      <AppProviders queryClient={createTestQueryClient()} favoritesStore={favoritesStore}>
+      <AppProviders
+        queryClient={createTestQueryClient()}
+        favoritesStore={favoritesStore}
+        telemetry={telemetry}
+      >
         {ui ?? <AppLayout />}
       </AppProviders>
     </MemoryRouter>,

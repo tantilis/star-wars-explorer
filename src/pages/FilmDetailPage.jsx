@@ -84,7 +84,11 @@ function FilmDetail({ id }) {
         <Tabs defaultValue={films.relations[0].label}>
           <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
             {films.relations.map((relation) => (
-              <TabsTrigger key={relation.label} value={relation.label} className="min-h-10 flex-none px-3">
+              <TabsTrigger
+                key={relation.label}
+                value={relation.label}
+                className="min-h-10 flex-none px-3"
+              >
                 {relation.label} ({relation.urls(film).length})
               </TabsTrigger>
             ))}
