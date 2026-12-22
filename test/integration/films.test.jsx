@@ -61,6 +61,17 @@ describe('Films page', () => {
     expect(await axeViolations(document, { page: true })).toEqual([])
   })
 
+  it('keeps the same form after a search, with what was typed', async () => {
+    const { user } = renderWithProviders(null)
+    await screen.findByRole('list', { name: 'Films' })
+    const form = screen.getByRole('form', { name: 'Search films' })
+    await user.type(screen.getByLabelText('Title, director or producer'), 'empire{Enter}')
+    await waitFor(() => expect(titles()).toEqual(['The Empire Strikes Back']))
+    // Not remounted: the same element, still showing the search.
+    expect(screen.getByRole('form', { name: 'Search films' })).toBe(form)
+    expect(screen.getByLabelText('Title, director or producer')).toHaveValue('empire')
+  })
+
   it('sorts by release date', async () => {
     const { user } = renderWithProviders(null)
     await screen.findByRole('list', { name: 'Films' })

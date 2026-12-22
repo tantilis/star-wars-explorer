@@ -69,11 +69,8 @@ export function FilmsPage() {
       </div>
 
       <FilmSearchForm
-        // `key` forces a remount: when it changes React throws the old form away
-        // and builds a new one. The form only reads `initial` when it is created,
-        // so remounting whenever the URL changes (back/forward, reset) makes it show
-        // the URL's filters.
-        key={searchParams.toString()}
+        // The form follows `initial`: when the URL's filters change (Back,
+        // Forward, Reset) it shows them, without being remounted.
         initial={filters}
         currentYear={currentYear}
         // Callback props are how a child reports to its parent (like @Output() events).

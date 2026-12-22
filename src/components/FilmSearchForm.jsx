@@ -30,7 +30,8 @@ const errorId = (name) => `film-search-${name}-error`
  * The search form. It only collects and validates input; what a search does is
  * up to the caller.
  * @param {{ initial: import('@/domain/filmFilters').FilmFilters, currentYear: number, onSubmit: (filters: import('@/domain/filmFilters').FilmFilters) => void, onReset: () => void }} props
- *   initial: the values to start with (read once, on mount).
+ *   initial: the values to show; when they change (the URL changed: Back,
+ *   Forward, Reset) the fields are reset to them.
  *   currentYear: the latest year allowed in the year fields.
  *   onSubmit: called with the validated, trimmed values; never called while a field is invalid.
  *   onReset: called after the fields are cleared back to the defaults.
@@ -47,15 +48,17 @@ export function FilmSearchForm({ initial, currentYear, onSubmit, onReset }) {
     register,
     handleSubmit,
     reset,
+    setFocus,
     formState: { errors, isSubmitted },
   } = useForm({
     // zodResolver runs the zod schema as the form's validator: zod issues
     // become `errors[field].message`, and the parsed (trimmed) values are what
     // handleSubmit passes on.
     resolver: zodResolver(schema),
-    // Read once, on mount. When the URL changes, FilmsPage gives the form a
-    // new `key`, which remounts it with the new values.
-    defaultValues: initial,
+    // `values` (not defaultValues) is reactive: whenever `initial` holds
+    // different values (compared deeply), the form resets to them, so it
+    // follows the URL without being remounted.
+    values: initial,
     // Validate on submit first, then re-check as the user corrects a field.
     mode: 'onSubmit',
     reValidateMode: 'onChange',
@@ -108,7 +111,16 @@ export function FilmSearchForm({ initial, currentYear, onSubmit, onReset }) {
                 between renders (like trackBy in Angular's *ngFor). */}
             {problems.map((p) => (
               <li key={p.name}>
-                <a href={`#${fieldId(p.name)}`} className="text-destructive underline">
+                {/* The href keeps it a real link, but following the #fragment
+                    would add a history entry; focus the field directly instead. */}
+                <a
+                  href={`#${fieldId(p.name)}`}
+                  className="text-destructive underline"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    setFocus(p.name)
+                  }}
+                >
                   {p.message}
                 </a>
               </li>

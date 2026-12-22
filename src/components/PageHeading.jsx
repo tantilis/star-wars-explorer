@@ -54,7 +54,7 @@ export function PageHeading({
 
   // location.key is new on every navigation, so focus moves even when the
   // title stays the same (e.g. a new search on the films page: the URL changes,
-  // the search form remounts, and its focused button would otherwise vanish).
+  // and focus moves to the heading so the new result count is read next).
   // focusRequest is in the dependencies so each new request focuses again.
   useEffect(() => {
     if (navigated || focusRequest > 0) ref.current?.focus()

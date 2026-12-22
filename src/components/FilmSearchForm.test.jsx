@@ -85,6 +85,17 @@ describe('FilmSearchForm', () => {
     )
   })
 
+  it('moves focus to the field when a summary link is followed, without changing the URL', async () => {
+    setup()
+    await userEvent.type(screen.getByLabelText('Released to'), 'abcd')
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
+    screen.getByLabelText('Title, director or producer').focus() // focus away from the field
+    await userEvent.click(screen.getByRole('link', { name: 'Enter a year from 1977 to 2026.' }))
+    expect(screen.getByLabelText('Released to')).toHaveFocus()
+    // Following the #fragment would add a history entry (Back would only remove the hash).
+    expect(window.location.hash).toBe('')
+  })
+
   it('starts from the given filters and resets them', async () => {
     const { onReset } = setup({ q: 'hope', from: '1977', to: '1983', sort: 'release' })
     expect(screen.getByLabelText('Title, director or producer')).toHaveValue('hope')
