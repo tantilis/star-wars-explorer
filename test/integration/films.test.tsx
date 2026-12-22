@@ -1,0 +1,110 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+import { axeViolations } from '../axe'
+import { server } from '../msw/server'
+import { swapiUrl } from '../msw/handlers'
+import { renderWithProviders } from '../renderWithProviders'
+
+const titles = () =>
+  within(screen.getByRole('list', { name: 'Films' }))
+    .getAllByRole('heading')
+    .map((h) => h.textContent)
+
+describe('Films page', () => {
+  it('lists all six films in episode order', async () => {
+    renderWithProviders(null)
+    expect(await screen.findByRole('heading', { level: 1, name: 'The films' })).toBeInTheDocument()
+    await screen.findByRole('list', { name: 'Films' })
+    expect(titles()).toEqual([
+      'The Phantom Menace',
+      'Attack of the Clones',
+      'Revenge of the Sith',
+      'A New Hope',
+      'The Empire Strikes Back',
+      'Return of the Jedi',
+    ])
+    expect(screen.getByRole('status')).toHaveTextContent('6 films')
+    expect(document.title).toBe('Films — Star Wars Explorer')
+    expect(await axeViolations(document, { page: true })).toEqual([])
+  })
+
+  it('shows a loading state that is announced', async () => {
+    renderWithProviders(null)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading films')
+    expect(await axeViolations(document, { page: true })).toEqual([])
+    await screen.findByRole('list', { name: 'Films' })
+  })
+
+  it('searches by title', async () => {
+    const { user } = renderWithProviders(null)
+    await screen.findByRole('list', { name: 'Films' })
+    await user.type(screen.getByLabelText('Title, director or producer'), 'empire{Enter}')
+    await waitFor(() => expect(titles()).toEqual(['The Empire Strikes Back']))
+    expect(screen.getByRole('status')).toHaveTextContent('1 film matches')
+  })
+
+  it('explains an empty search', async () => {
+    const { user } = renderWithProviders(null)
+    await screen.findByRole('list', { name: 'Films' })
+    await user.type(screen.getByLabelText('Title, director or producer'), 'zzz{Enter}')
+    expect(await screen.findByText('No films match “zzz”')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('No films match')
+    expect(await axeViolations(document, { page: true })).toEqual([])
+  })
+
+  it('sorts by release date', async () => {
+    const { user } = renderWithProviders(null)
+    await screen.findByRole('list', { name: 'Films' })
+    await user.selectOptions(screen.getByLabelText('Order'), 'release')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await waitFor(() => expect(titles()[0]).toBe('A New Hope'))
+  })
+
+  it('filters by a release-year range', async () => {
+    const { user } = renderWithProviders(null)
+    await screen.findByRole('list', { name: 'Films' })
+    await user.type(screen.getByLabelText('Released from'), '1999')
+    await user.type(screen.getByLabelText('Released to'), '2002')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await waitFor(() => expect(titles()).toEqual(['The Phantom Menace', 'Attack of the Clones']))
+  })
+
+  it('reads filters from the URL, so results can be shared', async () => {
+    renderWithProviders(null, { route: '/?q=lucas&from=1999&sort=release' })
+    await screen.findByRole('list', { name: 'Films' })
+    expect(titles()).toEqual(['The Phantom Menace', 'Attack of the Clones', 'Revenge of the Sith'])
+    expect(screen.getByLabelText('Title, director or producer')).toHaveValue('lucas')
+    expect(screen.getByLabelText('Order')).toHaveValue('release')
+  })
+
+  it('resets the filters', async () => {
+    const { user } = renderWithProviders(null, { route: '/?q=hope' })
+    await screen.findByRole('list', { name: 'Films' })
+    expect(titles()).toEqual(['A New Hope'])
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await waitFor(() => expect(titles()).toHaveLength(6))
+    expect(screen.getByLabelText('Title, director or producer')).toHaveValue('')
+  })
+
+  it('shows invalid years without searching', async () => {
+    const { user } = renderWithProviders(null)
+    await screen.findByRole('list', { name: 'Films' })
+    await user.type(screen.getByLabelText('Released from'), '1900{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a year from 1977')
+    expect(titles()).toHaveLength(6)
+    expect(await axeViolations(document, { page: true })).toEqual([])
+  })
+
+  it('shows an error with a working retry when the API fails', async () => {
+    server.use(http.get(swapiUrl('/films'), () => new HttpResponse(null, { status: 500 })))
+    const { user } = renderWithProviders(null)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('The films could not be loaded')
+    expect(await axeViolations(document, { page: true })).toEqual([])
+
+    server.resetHandlers()
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('list', { name: 'Films' })).toBeInTheDocument()
+  })
+})
