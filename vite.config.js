@@ -73,6 +73,70 @@ function contentSecurityPolicy(mode) {
   }
 }
 
+/**
+ * The faces every page renders with, by the start of their built file names:
+ * Archivo (headings) and News Cycle regular and bold (body), Latin subset.
+ * The Cinzel numerals are left out: they caused no measurable shift.
+ */
+const LAYOUT_FONTS = [
+  'archivo-latin-wdth-normal-',
+  'news-cycle-latin-400-normal-',
+  'news-cycle-latin-700-normal-',
+]
+
+/**
+ * Build-only plugin that stops web fonts from shifting the layout (CLS).
+ * Late-arriving fonts reflowed the headings on phones (Lighthouse CLS 0.26 to
+ * 0.33). Two parts:
+ * - Preload the layout fonts from index.html, so they download alongside the
+ *   CSS instead of after it has been parsed and the text laid out.
+ * - Switch those faces from font-display: swap (Fontsource's default) to
+ *   optional: if a font is still missing when text first renders, that page
+ *   view keeps the fallback rather than swapping it in later. It is cached
+ *   for the next view. Applied to the built CSS, so the dev server is unchanged.
+ * @returns {import('vite').Plugin}
+ */
+function stableFonts() {
+  const isLayoutFont = (fileName) =>
+    LAYOUT_FONTS.some((prefix) => path.basename(fileName).startsWith(prefix))
+  return {
+    name: 'stable-fonts',
+    apply: 'build',
+    // Called with every built file just before it is written.
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type !== 'asset' || !file.fileName.endsWith('.css')) continue
+        // Each @font-face rule is one {...} block; only the layout faces change.
+        file.source = String(file.source).replace(/@font-face\{[^}]*\}/g, (rule) =>
+          /font-family:(Archivo Variable|News Cycle);/.test(rule)
+            ? rule.replace('font-display:swap', 'font-display:optional')
+            : rule,
+        )
+      }
+    },
+    transformIndexHtml: {
+      order: 'post',
+      // ctx.bundle lists the built files, with their hashed names.
+      handler: (_html, ctx) =>
+        Object.keys(ctx.bundle ?? {})
+          .filter((fileName) => fileName.endsWith('.woff2') && isLayoutFont(fileName))
+          .map((fileName) => ({
+            tag: 'link',
+            // crossorigin: fonts are always fetched in CORS mode, and a preload
+            // without it would not be reused (the font would download twice).
+            attrs: {
+              rel: 'preload',
+              as: 'font',
+              type: 'font/woff2',
+              href: `/${fileName}`,
+              crossorigin: '',
+            },
+            injectTo: 'head',
+          })),
+    },
+  }
+}
+
 /** Preview domains CodeSandbox serves the app from (see server.allowedHosts). */
 const CODESANDBOX_HOSTS = ['.csb.app', '.codesandbox.io']
 
@@ -80,7 +144,7 @@ const CODESANDBOX_HOSTS = ['.csb.app', '.codesandbox.io']
 // form receives the mode, which the CSP plugin needs to read the right .env files.
 export default defineConfig(({ mode }) => ({
   // react: JSX and fast refresh; tailwindcss: compiles the utility classes.
-  plugins: [react(), tailwindcss(), contentSecurityPolicy(mode)],
+  plugins: [react(), tailwindcss(), contentSecurityPolicy(mode), stableFonts()],
   resolve: {
     // `@/` always means `src/`, so imports don't depend on file depth
     // (jsconfig.json maps the same alias for the editor).

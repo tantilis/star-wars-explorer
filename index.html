@@ -11,6 +11,10 @@
          On the html element, lang lets screen readers pick the right voice and
          class="dark" turns on shadcn's dark variants (the only theme). -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Open the connection to the Star Wars API (DNS, TLS) while the scripts
+         load, so a deep link's first request doesn't wait for it. crossorigin
+         because the app's fetches are CORS requests. -->
+    <link rel="preconnect" href="https://swapi.info" crossorigin />
     <!-- Size the page to the device, and allow zooming (WCAG 1.4.4). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta

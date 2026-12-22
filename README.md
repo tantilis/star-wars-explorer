@@ -281,12 +281,32 @@ SDK:
 The same contract could be implemented for Google Analytics or a Splunk HTTP Event Collector
 without touching the app.
 
+## Performance
+
+Lighthouse, mobile profile with simulated throttling, median of three runs of the production build
+(`vite preview`) against the live API:
+
+| Page         | Performance | Layout shift (CLS) | Largest paint (LCP) | Accessibility, best practices, SEO |
+| ------------ | ----------- | ------------------ | ------------------- | ---------------------------------- |
+| `/`          | 100         | 0                  | 0.9 s               | 100                                |
+| `/films/1`   | 87          | 0.084              | 3.7 s               | 100                                |
+| `/people/1`  | 88          | 0.084              | 3.7 s               | 100                                |
+| `/favorites` | 100         | 0                  | 0.9 s               | 100                                |
+
+Before the font fix the same runs gave 87, 73, 74 and 88, with CLS 0.24 to 0.33: the heading and
+body fonts arrived after the first render and rewrapped the text on phones. The build now preloads
+them and uses `font-display: optional` (`stableFonts` in `vite.config.js`; `e2e/specs/load.spec.js`
+fails on a shift), and `index.html` preconnects to the API. On a deep link to a detail page the
+content still waits for the script and then the API request, which is what the remaining LCP is;
+the small CLS there is the footer moving down as the data arrives (under 0.1 counts as good). CI
+numbers vary with the live API's latency from the runner.
+
 ## CI/CD
 
 - **GitHub Actions** (`.github/workflows/ci.yml`, the running CI): install with `npm ci`, lint,
   formatting check, `npm audit`, unit/UI/integration tests with coverage, build, Playwright
-  (mocked, desktop, tablet and phone), the Lighthouse accessibility gate, then the live-API smoke tests
-  (non-blocking). Reports are uploaded as artifacts.
+  (mocked API: Chromium desktop, tablet and phone, Firefox, WebKit and mobile Safari), the
+  Lighthouse accessibility gate, then the live-API smoke tests (non-blocking). Reports are uploaded as artifacts.
 - **Azure DevOps** (`azure-pipelines.yml`): the same steps, publishing JUnit test results,
   Cobertura coverage, the Playwright report and `dist/` as pipeline artifacts. It was validated
   against the Azure Pipelines YAML schema but has not been run, because there is no Azure DevOps
@@ -299,8 +319,8 @@ without touching the app.
    a bio, theme).
 2. **Implementation plan:** architecture, SOLID structure, test strategy, accessibility and
    security requirements, and the tasks in order, all specified before any code.
-3. **Test-first development, task by task:** each behaviour started as a failing test, then the
-   code to pass it, then a commit; real-browser checks with screenshots at desktop and mobile
+3. **Test-driven, task by task:** most behaviour started as a failing test, then the code to pass
+   it, then a commit (some tests, such as parts of the layout matrix, were added after the code); real-browser checks with screenshots at desktop and mobile
    widths after the UI was in place.
 4. **CI enforces it:** lint, dependency audit, unit/UI/integration tests, the build, Playwright
    (including the accessibility specs) and the Lighthouse accessibility gate run on every push.
@@ -310,9 +330,8 @@ architecture, SOLID structure and test strategy specified up front.
 
 ## What I'd do next
 
-- Performance: split the detail routes into lazy-loaded chunks and prefetch a film's characters on
-  hover (Lighthouse performance is 73–88 on a throttled mobile profile; accessibility and best
-  practices are 100).
+- Performance: prefetch a film and its characters on hover, and split the bundle (see Performance
+  for what remains on the detail pages).
 - A screen-reader pass with NVDA and VoiceOver.
 - Host-level security headers (above) on the chosen host, and visual regression snapshots in CI.
 
