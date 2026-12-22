@@ -60,7 +60,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # Playwright's webServer builds and serves the app itself (playwright.config.js).
-      - name: End-to-end tests (mocked API: desktop, tablet and phone)
+      - name: End-to-end tests (mocked API, desktop, tablet and phone)
         run: npm run e2e
 
       # lighthouserc.json: serves dist/ on port 4174 and audits four pages.

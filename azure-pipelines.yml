@@ -73,7 +73,7 @@ steps:
 
   # Playwright's webServer builds and serves the app itself (playwright.config.js).
   - script: npm run e2e
-    displayName: End-to-end tests (mocked API: desktop, tablet and phone)
+    displayName: End-to-end tests (mocked API, desktop, tablet and phone)
 
   - task: PublishTestResults@2
     displayName: Publish Playwright results
