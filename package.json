@@ -60,7 +60,7 @@
   "description": "Star Wars films, characters and more, live from the Star Wars API: a React master/detail app.",
   "license": "MIT",
   "engines": {
-    "node": ">=22.22"
+    "node": ">=22.22.2"
   },
   "browserslist": [
     "Chrome >= 111",

@@ -1,0 +1,12 @@
+// The development container: CodeSandbox Devboxes (and VS Code / GitHub
+// Codespaces) build the environment from this file. Without it CodeSandbox
+// uses a default image whose Node can be older than package.json "engines"
+// (>= 22.22.2). The tasks themselves (install, dev server, preview, tests) are
+// in .codesandbox/tasks.json.
+{
+  "name": "Star Wars Explorer",
+  // Microsoft's Node image; the 22 tag follows the latest Node 22 release.
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  // The dev server (npm run dev) and the production preview (npm run preview).
+  "forwardPorts": [5173, 4173]
+}
