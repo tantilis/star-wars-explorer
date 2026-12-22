@@ -1,7 +1,7 @@
 # Continuous integration: every push and pull request must pass lint, the
 # dependency audit, the unit/UI/integration tests (with coverage), the build,
 # the mocked Playwright suite (including the accessibility specs) and the
-# Lighthouse accessibility gate. The live-API smoke tests run last and don't
+# Lighthouse gates. The live-API smoke tests run last and don't
 # block (swapi.info is a third-party service we don't control).
 # azure-pipelines.yml runs the same steps on Azure DevOps.
 name: CI
@@ -56,6 +56,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Fails if the initial JavaScript outgrows its gzip budget
+      # (scripts/check-bundle-size.js; README, Performance targets).
+      - name: JavaScript size budget
+        run: npm run size
+
       # All three engines (Chromium, Firefox, WebKit), with the OS libraries
       # they need (--with-deps).
       - name: Install Playwright browsers
@@ -65,10 +70,10 @@ jobs:
       - name: End-to-end tests (mocked API; Chromium, Firefox, WebKit; desktop, tablet, phone)
         run: npm run e2e
 
-      # lighthouserc.json: serves dist/ on port 4174 and audits four pages.
+      # lighthouserc.mjs: serves dist/ on port 4174 and audits four pages.
       # NO_COLOR in its start command keeps Vite's URL line plain, so the ready check
       # matches (test/lighthouse.test.js); a busy port fails the step.
-      - name: Lighthouse accessibility gate (score must be 100)
+      - name: Lighthouse gates (accessibility and layout shift fail, speed warns)
         run: npm run lighthouse
 
       - name: Live API smoke tests (non-blocking)

@@ -129,3 +129,45 @@ describe('CI Node version', () => {
     expect(pipeline).toMatch(/versionSpec: '\$\(nodeVersion\)'/)
   })
 })
+
+// Lighthouse CI gates (lighthouserc.mjs). Targets and their sources: README,
+// "Performance targets". Errors fail CI; warnings are reported only.
+describe('Lighthouse CI gates', async () => {
+  const { default: lhci } = await import('../lighthouserc.mjs')
+  const { assertions } = lhci.ci.assert
+  // Three runs per page, judged on the median run, to damp run-to-run noise.
+  const median = { aggregationMethod: 'median' }
+
+  it('audits each page three times', () => {
+    expect(lhci.ci.collect.numberOfRuns).toBe(3)
+  })
+
+  it('fails on any accessibility issue or a layout shift above 0.1', () => {
+    expect(assertions['categories:accessibility']).toEqual(['error', { minScore: 1, ...median }])
+    expect(assertions['cumulative-layout-shift']).toEqual([
+      'error',
+      { maxNumericValue: 0.1, ...median },
+    ])
+  })
+
+  it('warns on slow paint, blocking time or a performance score below 90', () => {
+    expect(assertions['largest-contentful-paint']).toEqual([
+      'warn',
+      { maxNumericValue: 2500, ...median },
+    ])
+    expect(assertions['total-blocking-time']).toEqual(['warn', { maxNumericValue: 200, ...median }])
+    expect(assertions['categories:performance']).toEqual(['warn', { minScore: 0.9, ...median }])
+  })
+})
+
+// The initial-JavaScript budget (scripts/check-bundle-size.js) runs after the
+// build in both pipelines, so CI fails when the bundle outgrows it.
+describe('JavaScript size budget', () => {
+  it('has an npm script', () => {
+    expect(pkg.scripts.size).toBe('node scripts/check-bundle-size.js')
+  })
+
+  it.each(['.github/workflows/ci.yml', 'azure-pipelines.yml'])('runs in %s', (file) => {
+    expect(readFileSync(file, 'utf8')).toMatch(/npm run size/)
+  })
+})

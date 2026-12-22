@@ -1,4 +1,4 @@
-// Proves Lighthouse CI's server start (lighthouserc.json) behaves: LHCI runs
+// Proves Lighthouse CI's server start (lighthouserc.mjs) behaves: LHCI runs
 // startServerCommand through a shell and waits until its output matches
 // startServerReadyPattern (a case-insensitive regex). If the pattern never
 // matches it only warns after a timeout and audits anyway, so the pattern must
@@ -7,13 +7,13 @@
 // If the command exits first (a busy port with --strictPort), LHCI fails.
 // Each test serves a throwaway folder on a free port, so it needs no build.
 import { spawn } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
-const { collect } = JSON.parse(readFileSync('lighthouserc.json', 'utf8')).ci
+const { collect } = (await import('../lighthouserc.mjs')).default.ci
 const CONFIG_PORT = '4174'
 
 // A folder with an index.html for `vite preview --outDir` to serve.
@@ -64,6 +64,17 @@ function startLikeLhci(port) {
 }
 
 describe('Lighthouse CI server start', () => {
+  it("matches only Vite's server address line, not its port warnings", () => {
+    const pattern = new RegExp(collect.startServerReadyPattern, 'i')
+    expect(pattern.test('  ➜  Local:   http://localhost:4174/')).toBe(true)
+    // Printed when another server holds the port on a wildcard address: the
+    // page at localhost:4174 may then be that other server's, so not ready.
+    const warning =
+      'Port 4174 is in use on a wildcard address, but localhost:4174 is available. ' +
+      'There may be another server running on a wildcard IP on port 4174.'
+    expect(pattern.test(warning)).toBe(false)
+  })
+
   it('recognises the preview server as ready, with CI colours on', async () => {
     // The whole result, so a failure also shows what the server printed.
     expect(await startLikeLhci(await freePort())).toMatchObject({ result: 'ready' })
@@ -71,7 +82,9 @@ describe('Lighthouse CI server start', () => {
 
   it('fails at once when the port is taken, instead of auditing another server', async () => {
     const port = await freePort()
-    const squatter = createServer().listen(Number(port), '127.0.0.1')
+    // Bound to "localhost", as another preview server would be, so the port is
+    // taken at the address Vite resolves localhost to (127.0.0.1 or ::1).
+    const squatter = createServer().listen(Number(port), 'localhost')
     await new Promise((resolve) => squatter.on('listening', resolve))
     try {
       expect(await startLikeLhci(port)).toMatchObject({

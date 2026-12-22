@@ -73,6 +73,11 @@ steps:
   - script: npm run build
     displayName: Build
 
+  # Fails if the initial JavaScript outgrows its gzip budget
+  # (scripts/check-bundle-size.js; README, Performance targets).
+  - script: npm run size
+    displayName: JavaScript size budget
+
   # All three engines (Chromium, Firefox, WebKit), with their OS libraries.
   - script: npx playwright install --with-deps chromium firefox webkit
     displayName: Install Playwright browsers
@@ -89,11 +94,11 @@ steps:
       testResultsFiles: test-results/e2e-junit.xml
       testRunTitle: End-to-end (Playwright)
 
-  # lighthouserc.json: serves dist/ on port 4174 and audits four pages.
+  # lighthouserc.mjs: serves dist/ on port 4174 and audits four pages.
   # NO_COLOR in its start command keeps Vite's URL line plain, so the ready check
   # matches (test/lighthouse.test.js); a busy port fails the step.
   - script: npm run lighthouse
-    displayName: Lighthouse accessibility gate (score must be 100)
+    displayName: Lighthouse gates (accessibility and layout shift fail, speed warns)
 
   - script: npm run e2e:live
     displayName: Live API smoke tests (non-blocking)
