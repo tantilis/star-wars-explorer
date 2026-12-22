@@ -44,7 +44,7 @@ export function OpeningCrawl({ text, title, episode }) {
       {/* The perspective lives on the viewport; the text slides up through it. */}
       <div className="relative h-80 overflow-hidden [perspective:320px] sm:h-96 [mask-image:linear-gradient(to_bottom,transparent,black_30%)]">
         <div
-          className="crawl-text absolute inset-x-0 bottom-0 mx-auto max-w-xl px-4 text-justify text-xl leading-relaxed text-gold sm:text-2xl"
+          className="crawl-text absolute inset-x-0 bottom-0 mx-auto max-w-xl px-4 text-xl sm:text-justify leading-relaxed text-gold sm:text-2xl"
           data-paused={paused}
         >
           {content}

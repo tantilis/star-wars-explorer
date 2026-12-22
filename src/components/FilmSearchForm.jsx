@@ -97,7 +97,6 @@ export function FilmSearchForm({ initial, currentYear, onSubmit, onReset }) {
             id={fieldId('from')}
             inputMode="numeric"
             autoComplete="off"
-            placeholder="1977"
             className="h-11"
             {...register('from')}
             {...describedBy('from')}
@@ -110,7 +109,6 @@ export function FilmSearchForm({ initial, currentYear, onSubmit, onReset }) {
             id={fieldId('to')}
             inputMode="numeric"
             autoComplete="off"
-            placeholder={String(currentYear)}
             className="h-11"
             {...register('to')}
             {...describedBy('to')}

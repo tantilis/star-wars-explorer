@@ -52,7 +52,7 @@ function FilmDetail({ id }) {
       <header className="relative flex flex-col gap-4">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-6 right-0 font-heading text-[9rem] leading-none font-black text-transparent opacity-40 select-none [-webkit-text-stroke:2px_var(--gold)] [font-stretch:75%] sm:text-[12rem]"
+          className="pointer-events-none absolute -top-6 right-0 hidden sm:block font-heading text-[9rem] leading-none font-black text-transparent opacity-40 select-none [-webkit-text-stroke:2px_var(--gold)] [font-stretch:75%] sm:text-[12rem]"
         >
           {toRoman(film.episode_id)}
         </span>
@@ -82,9 +82,9 @@ function FilmDetail({ id }) {
           In this film
         </h2>
         <Tabs defaultValue={films.relations[0].label}>
-          <TabsList className="h-auto flex-wrap justify-start">
+          <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
             {films.relations.map((relation) => (
-              <TabsTrigger key={relation.label} value={relation.label} className="min-h-10 px-3">
+              <TabsTrigger key={relation.label} value={relation.label} className="min-h-10 flex-none px-3">
                 {relation.label} ({relation.urls(film).length})
               </TabsTrigger>
             ))}

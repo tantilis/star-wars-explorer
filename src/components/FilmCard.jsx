@@ -13,16 +13,16 @@ export function FilmCard({ film }) {
   return (
     // The title link is stretched over the whole card (after:inset-0), so the
     // card is one big target while screen readers hear just the title.
-    <li className="group relative flex gap-5 rounded-lg border bg-card/80 p-5 transition-colors focus-within:border-gold hover:border-gold">
+    <li className="group relative flex min-w-0 gap-3 rounded-lg border bg-card/80 p-4 sm:gap-5 sm:p-5 transition-colors focus-within:border-gold hover:border-gold">
       <span
         aria-hidden="true"
-        className="w-20 shrink-0 font-heading text-6xl leading-none font-black text-transparent [-webkit-text-stroke:1.5px_var(--gold)] [font-stretch:75%]"
+        className="w-12 shrink-0 font-heading text-4xl sm:w-20 sm:text-6xl leading-none font-black text-transparent [-webkit-text-stroke:1.5px_var(--gold)] [font-stretch:75%]"
       >
         {episode}
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-muted-foreground">Episode {episode}</p>
-        <h2 className="mt-1 font-heading text-2xl leading-tight font-bold [font-stretch:110%]">
+        <h2 className="mt-1 font-heading text-xl leading-tight break-words sm:text-2xl font-bold [font-stretch:110%]">
           <Link
             to={films.path(idFromUrl(film.url))}
             className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"

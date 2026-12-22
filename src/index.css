@@ -146,6 +146,8 @@
 .crawl-text {
   transform-origin: 50% 100%;
   animation: crawl 60s linear infinite;
+  /* Start part-way through, so the first words are already on screen. */
+  animation-delay: -9s;
 }
 
 .crawl-text[data-paused='true'] {
