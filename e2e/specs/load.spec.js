@@ -1,6 +1,8 @@
-// Page-load behavior measured by Lighthouse. Web fonts must not move the page
-// (Cumulative Layout Shift, a Core Web Vital), and the API connection is
-// opened early so a deep link's data arrives sooner (Largest Contentful Paint).
+// Page-load behavior measured by Lighthouse. Nothing may move the page while
+// it loads (Cumulative Layout Shift, a Core Web Vital): not late fonts, and not
+// a detail page's data arriving (<main> is at least the viewport's height, so
+// the footer starts below the fold). The API connection is opened early so a
+// deep link's data arrives sooner (Largest Contentful Paint).
 //
 // Fonts: The heading and body faces are preloaded from index.html so they
 // arrive with the CSS, and use font-display: optional, so a font that is still
@@ -10,6 +12,29 @@ import { expect, test } from '@playwright/test'
 import { mockApi } from '../support/mockApi'
 
 test.beforeEach(async ({ page }) => mockApi(page))
+
+/**
+ * The page's Cumulative Layout Shift so far: the sum of every layout shift not
+ * caused by user input (Chromium's Layout Instability API).
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<number>}
+ */
+function layoutShift(page) {
+  return page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        new PerformanceObserver((list) => {
+          resolve(
+            list
+              .getEntries()
+              .filter((entry) => !entry.hadRecentInput)
+              .reduce((sum, entry) => sum + entry.value, 0),
+          )
+        }).observe({ type: 'layout-shift', buffered: true })
+        setTimeout(() => resolve(0), 500) // no entries at all: no shift
+      }),
+  )
+}
 
 test('the heading and body fonts are preloaded', async ({ page }) => {
   await page.goto('/')
@@ -45,22 +70,24 @@ test('late fonts do not shift the layout', async ({ page, browserName }) => {
   await expect(page.getByRole('list', { name: 'Films' })).toBeVisible()
   await page.waitForTimeout(2_500) // the fonts have arrived by now
 
-  // Sum of every layout shift not caused by user input: the page's CLS.
-  const cls = await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        new PerformanceObserver((list) => {
-          resolve(
-            list
-              .getEntries()
-              .filter((entry) => !entry.hadRecentInput)
-              .reduce((sum, entry) => sum + entry.value, 0),
-          )
-        }).observe({ type: 'layout-shift', buffered: true })
-        setTimeout(() => resolve(0), 500) // no entries at all: no shift
-      }),
-  )
-  expect(cls).toBeLessThan(0.01)
+  expect(await layoutShift(page)).toBeLessThan(0.01)
+})
+
+test('a detail page whose data arrives late does not shift the layout', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'the Layout Instability API is Chromium-only')
+  await page.setViewportSize({ width: 412, height: 823 })
+  // Hold back the film's data, as on a slow connection.
+  await page.route('https://swapi.info/api/films/1', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+    await route.fallback()
+  })
+  await page.goto('/films/1')
+  await expect(page.getByRole('heading', { level: 1, name: 'A New Hope' })).toBeVisible()
+  await page.waitForTimeout(1_000) // the characters have arrived by now
+  expect(await layoutShift(page)).toBeLessThan(0.01)
 })
 
 test('the connection to the Star Wars API is opened before the app asks for data', async ({

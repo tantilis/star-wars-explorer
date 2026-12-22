@@ -71,11 +71,14 @@ export function AppShell({ children }) {
 
       {/* tabIndex -1 makes <main> focusable by script and by the skip link,
           without adding it to the Tab order. (Route changes focus the page's
-          h1 instead; see PageHeading.) */}
+          h1 instead; see PageHeading.)
+          min-h-dvh (at least the viewport's height) keeps the footer below the
+          fold while a page loads, so content arriving never pushes visible
+          content down (no layout shift, CLS). */}
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none"
+        className="mx-auto min-h-dvh w-full max-w-6xl flex-1 px-4 py-8 outline-none"
       >
         {/* Offline: queries are paused (TanStack Query resumes them when the
             connection returns), so say why nothing new is loading. The polite
