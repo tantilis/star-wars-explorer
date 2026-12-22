@@ -86,6 +86,13 @@ export default defineConfig(({ mode }) => ({
     // (jsconfig.json maps the same alias for the editor).
     alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },
+  // The oldest browsers the build supports, matching package.json
+  // "browserslist" and Tailwind CSS 4's own requirements (it relies on
+  // cascade layers, @property and color-mix()). Syntax newer than these is
+  // lowered; nothing older is promised. README "Supported browsers".
+  build: {
+    target: ['chrome111', 'edge111', 'firefox128', 'safari16.4'],
+  },
   // Dev server (npm run dev) and production preview (npm run preview).
   // They listen on localhost only; CodeSandbox's tasks pass --host to listen on
   // all interfaces inside its container (.codesandbox/tasks.json).

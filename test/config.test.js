@@ -31,3 +31,23 @@ describe('Node version', () => {
     expect(readFileSync('.nvmrc', 'utf8').trim()).toBe('22.22')
   })
 })
+
+// One browser policy: package.json "browserslist" states it, and the build's
+// JavaScript/CSS target must match it (Tailwind CSS 4's own floor).
+describe('supported browsers', () => {
+  const build = viteConfig({ mode: 'production', command: 'build' }).build
+
+  it('declares the minimum versions', () => {
+    expect(pkg.browserslist).toEqual([
+      'Chrome >= 111',
+      'Edge >= 111',
+      'Firefox >= 128',
+      'Safari >= 16.4',
+      'iOS >= 16.4',
+    ])
+  })
+
+  it('builds for the same browsers', () => {
+    expect(build.target).toEqual(['chrome111', 'edge111', 'firefox128', 'safari16.4'])
+  })
+})

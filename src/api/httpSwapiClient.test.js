@@ -3,7 +3,7 @@
 // client code runs unchanged; individual tests override a handler with
 // server.use() to simulate failures, or inject a fetchFn to inspect the request.
 import { delay, http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../../test/msw/server'
 import { swapiUrl } from '../../test/msw/handlers'
 import { ApiError } from './errors'
@@ -165,5 +165,58 @@ describe('createHttpSwapiClient', () => {
 
   it('only talks to an https API', () => {
     expect(() => createHttpSwapiClient({ baseUrl: 'http://swapi.info/api' })).toThrow(/https/)
+  })
+})
+
+// Older browsers (Safari before 17.4, iOS 17.0–17.3) lack AbortSignal.any and
+// AbortSignal.timeout. The client must not depend on them.
+describe('without AbortSignal.any and AbortSignal.timeout', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** Remove the two static helpers, as in those browsers. */
+  function likeOldSafari() {
+    class OldAbortSignal extends AbortSignal {}
+    Object.defineProperty(OldAbortSignal, 'any', { value: undefined })
+    Object.defineProperty(OldAbortSignal, 'timeout', { value: undefined })
+    vi.stubGlobal('AbortSignal', OldAbortSignal)
+  }
+
+  it('still loads data', async () => {
+    likeOldSafari()
+    expect(await createHttpSwapiClient().getFilms()).toHaveLength(films.length)
+  })
+
+  it('still times out a slow response as a timeout error', async () => {
+    likeOldSafari()
+    server.use(
+      http.get(swapiUrl('/films'), async () => {
+        await delay(500)
+        return HttpResponse.json([])
+      }),
+    )
+    const error = await failure(createHttpSwapiClient({ timeoutMs: 50 }).getFilms())
+    expect(error.kind).toBe('timeout')
+  })
+
+  it('still lets the caller cancel', async () => {
+    likeOldSafari()
+    const controller = new AbortController()
+    const request = createHttpSwapiClient().getFilms(controller.signal)
+    controller.abort()
+    await expect(request).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})
+
+// Anything unexpected inside the client still reaches the app as an ApiError,
+// so the retry rule and the error panel handle it.
+describe('unexpected failures', () => {
+  it('turns an unexpected exception into a network error', async () => {
+    const broken = createHttpSwapiClient({
+      fetchFn: () => {
+        throw new TypeError('something the browser does not support')
+      },
+    })
+    const error = await failure(broken.getFilms())
+    expect(error.kind).toBe('network')
   })
 })

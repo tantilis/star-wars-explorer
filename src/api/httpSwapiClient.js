@@ -17,6 +17,38 @@ import { idFromUrl, isResourceKind, kindFromUrl } from '@/domain/ids'
 import { filmListSchema, schemas } from '@/domain/schemas'
 import { ApiError } from './errors'
 
+/**
+ * A signal that aborts after `ms` milliseconds or when the caller's signal
+ * aborts, whichever comes first.
+ * Built from AbortController and setTimeout rather than AbortSignal.timeout()
+ * and AbortSignal.any(), which Safari only gained in 17.4: on older Safari
+ * those calls threw a plain TypeError before the request was even sent.
+ * @param {AbortSignal | undefined} callerSignal
+ * @param {number} ms
+ * @returns {{ signal: AbortSignal, timedOut: () => boolean, clear: () => void }}
+ *   clear() stops the timer and detaches from the caller's signal; call it when done.
+ */
+function deadline(callerSignal, ms) {
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort(new DOMException('The request timed out.', 'TimeoutError'))
+  }, ms)
+  // Pass the caller's cancellation on (with its reason, so it stays an AbortError).
+  const onCallerAbort = () => controller.abort(callerSignal.reason)
+  if (callerSignal?.aborted) onCallerAbort()
+  else callerSignal?.addEventListener('abort', onCallerAbort, { once: true })
+  return {
+    signal: controller.signal,
+    timedOut: () => timedOut,
+    clear: () => {
+      clearTimeout(timer)
+      callerSignal?.removeEventListener('abort', onCallerAbort)
+    },
+  }
+}
+
 /** SWAPI ids are positive whole numbers; anything else never reaches the network. */
 const NUMERIC_ID = /^[1-9]\d*$/
 
@@ -47,14 +79,21 @@ export function createHttpSwapiClient({
   async function getJson(url, schema, signal) {
     // Abort on whichever comes first: our timeout or the caller (e.g. TanStack
     // Query cancelling a query the user navigated away from).
-    const timeout = AbortSignal.timeout(timeoutMs)
-    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
+    const limit = deadline(signal, timeoutMs)
+    try {
+      return await request(url, schema, signal, limit)
+    } finally {
+      limit.clear() // stop the timer once the request has settled
+    }
+  }
 
+  /** The request itself; getJson wraps it with the deadline. */
+  async function request(url, schema, signal, limit) {
     // 1. Send the request. fetch only rejects when there is no answer at all.
     let response
     try {
       response = await fetchFn(url, {
-        signal: combined,
+        signal: limit.signal,
         headers: { Accept: 'application/json' },
         credentials: 'omit', // never send cookies to a third-party API
         referrerPolicy: 'no-referrer', // don't leak which page the user is on
@@ -62,7 +101,9 @@ export function createHttpSwapiClient({
     } catch (cause) {
       // Work out which of the three reasons it was.
       if (signal?.aborted) throw cause // the caller cancelled: not an error to report
-      if (timeout.aborted) throw new ApiError('timeout', url, undefined, { cause })
+      if (limit.timedOut()) throw new ApiError('timeout', url, undefined, { cause })
+      // Anything else (offline, DNS, CORS, or an unexpected exception) is a
+      // network error, so the retry rule and the error panel still handle it.
       throw new ApiError('network', url, undefined, { cause })
     }
 
@@ -75,6 +116,8 @@ export function createHttpSwapiClient({
       body = await response.json()
     } catch (cause) {
       if (signal?.aborted) throw cause
+      // The deadline also covers reading the body.
+      if (limit.timedOut()) throw new ApiError('timeout', url, undefined, { cause })
       throw new ApiError('parse', url, response.status, { cause })
     }
 
