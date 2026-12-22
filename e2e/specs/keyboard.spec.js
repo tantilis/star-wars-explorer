@@ -1,0 +1,71 @@
+// Keyboard-only use: everything reachable with Tab / Enter / Escape, with a
+// visible focus indicator, and focus managed on navigation and in the sheet.
+import { expect, test } from '@playwright/test'
+import { mockApi } from '../support/mockApi'
+
+test.beforeEach(async ({ page, isMobile }) => {
+  test.skip(isMobile, 'keyboard journey runs on desktop')
+  await mockApi(page)
+})
+
+/** Press Tab until the element with this accessible name is focused. */
+async function tabTo(page, locator, max = 60) {
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press('Tab')
+    if (await locator.evaluate((el) => el === document.activeElement)) return
+  }
+  throw new Error('never reached by Tab')
+}
+
+test('list → film → character sheet → full profile using only the keyboard', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('list', { name: 'Films' }).waitFor()
+
+  // The skip link is the first stop and jumps to the main content.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+
+  await tabTo(page, page.getByRole('link', { name: 'A New Hope' }))
+  await page.keyboard.press('Enter')
+  const heading = page.getByRole('heading', { level: 1, name: 'A New Hope' })
+  await expect(heading).toBeFocused() // focus moves to the new page's heading
+
+  const luke = page.getByRole('button', { name: 'Luke Skywalker' })
+  await tabTo(page, luke)
+  await page.keyboard.press('Enter')
+  const sheet = page.getByRole('dialog', { name: 'Luke Skywalker' })
+  await expect(sheet).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(luke).toBeFocused() // focus returns to the button that opened it
+
+  await page.keyboard.press('Enter')
+  await tabTo(page, sheet.getByRole('link', { name: 'View full profile' }))
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'Luke Skywalker' })).toBeFocused()
+})
+
+test('focus is always visible', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('list', { name: 'Films' }).waitFor()
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    const outline = await page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement)
+      return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) }
+    })
+    expect(outline.style).not.toBe('none')
+    expect(outline.width).toBeGreaterThanOrEqual(2)
+  }
+})
+
+test('an invalid year is reported and focused, by keyboard only', async ({ page }) => {
+  await page.goto('/')
+  await tabTo(page, page.getByLabel('Released from'))
+  await page.keyboard.type('1900')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('Enter a year from 1977')
+  await expect(page.getByLabel('Released from')).toBeFocused()
+  await expect(page.getByLabel('Released from')).toHaveAttribute('aria-invalid', 'true')
+})

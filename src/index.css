@@ -126,11 +126,14 @@
     font-family: var(--font-heading);
     text-wrap: balance;
   }
-  /* A focus ring that is visible on every surface (gold, 2px, offset). */
-  :focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 2px;
-  }
+}
+
+/* One focus indicator everywhere: gold, 2px, offset (WCAG 2.4.7 / 2.4.11).
+   Deliberately outside any @layer: unlayered CSS wins over Tailwind's
+   utilities, so a component's "outline-none" can never hide keyboard focus. */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 /* The opening crawl: text tilted back into space, scrolling away from the viewer. */

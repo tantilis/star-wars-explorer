@@ -1,0 +1,54 @@
+import { expect, test } from '@playwright/test'
+import { FilmDetailPage } from '../pages/FilmDetailPage'
+import { FilmsPage } from '../pages/FilmsPage'
+import { ResourcePage } from '../pages/ResourcePage'
+import { mockApi } from '../support/mockApi'
+
+test.beforeEach(async ({ page }) => mockApi(page))
+
+test('list → film → character bio → full profile → homeworld', async ({ page }) => {
+  const films = new FilmsPage(page)
+  const film = new FilmDetailPage(page)
+  const resource = new ResourcePage(page)
+
+  await films.goto()
+  await expect(films.filmCards).toHaveCount(6)
+  await films.openFilm('A New Hope')
+
+  await expect(film.heading('A New Hope')).toBeVisible()
+  await expect(page).toHaveTitle('A New Hope — Star Wars Explorer')
+  await film.openCharacter('Luke Skywalker')
+  await expect(film.sheet).toContainText('172 cm')
+
+  await film.sheet.getByRole('link', { name: 'View full profile' }).click()
+  await expect(resource.heading('Luke Skywalker')).toBeVisible()
+  await page.getByRole('link', { name: 'Tatooine' }).click()
+  await expect(resource.heading('Tatooine')).toBeVisible()
+  await expect(resource.fact('Population')).toHaveText('200,000')
+})
+
+test('search filters the list and is kept in the URL', async ({ page }) => {
+  const films = new FilmsPage(page)
+  await films.goto()
+  await films.search('empire')
+  await expect(films.filmCards).toHaveCount(1)
+  await expect(page).toHaveURL(/\?q=empire$/)
+
+  await page.goBack()
+  await expect(films.filmCards).toHaveCount(6)
+})
+
+test('a deep link opens the film directly', async ({ page }) => {
+  const film = new FilmDetailPage(page)
+  await film.goto(2)
+  await expect(film.heading('The Empire Strikes Back')).toBeVisible()
+  await expect(film.tab('Characters')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('other relations open from the tabs', async ({ page }) => {
+  const film = new FilmDetailPage(page)
+  await film.goto(1)
+  await film.tab('Starships').click()
+  await page.getByRole('link', { name: 'X-wing' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'X-wing' })).toBeVisible()
+})

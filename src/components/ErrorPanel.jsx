@@ -30,7 +30,12 @@ export function ErrorPanel({ title = 'Something went wrong', error, onRetry }) {
       <AlertDescription>
         <p>{describeError(error)}</p>
         {onRetry && !notFound && (
-          <Button variant="outline" size="lg" className="mt-3" onClick={onRetry}>
+          <Button
+            variant="outline"
+            size="lg"
+            className="mt-3 bg-background text-foreground"
+            onClick={onRetry}
+          >
             Try again
           </Button>
         )}

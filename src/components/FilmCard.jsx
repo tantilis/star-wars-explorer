@@ -25,7 +25,7 @@ export function FilmCard({ film }) {
         <h2 className="mt-1 font-heading text-xl leading-tight break-words sm:text-2xl font-bold [font-stretch:110%]">
           <Link
             to={films.path(idFromUrl(film.url))}
-            className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
+            className="after:absolute after:inset-0 after:rounded-lg"
           >
             {film.title}
           </Link>

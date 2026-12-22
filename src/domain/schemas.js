@@ -7,6 +7,10 @@
 // schemas, so the types and the validation can never drift apart.
 import { z } from 'zod'
 
+// zod 4 can compile schemas with `new Function` for speed; that needs
+// 'unsafe-eval', which our Content-Security-Policy forbids. Use the plain path.
+z.config({ jitless: true })
+
 /** A link to another SWAPI record. Only https URLs are accepted. */
 const link = z.url({ protocol: /^https$/ })
 const links = z.array(link)
