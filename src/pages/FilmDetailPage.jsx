@@ -5,7 +5,7 @@
 // and relations a film has) and presentational components (markup). Routed at
 // /films/:id by routes.jsx.
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { CharacterSheet } from '@/components/CharacterSheet'
 import { ErrorPanel } from '@/components/ErrorPanel'
 import { FactList } from '@/components/FactList'
@@ -33,7 +33,7 @@ export function FilmDetailPage() {
   if (!isValidId(id)) return <NotFoundPage />
   // `key` forces a remount. Going from /films/1 to /films/2 keeps the same
   // component on screen, so React would otherwise reuse it with the old film's
-  // state (selected tab, open sheet). A new key per film starts it fresh.
+  // state (the open character sheet). A new key per film starts it fresh.
   return <FilmDetail key={id} id={id} />
 }
 
@@ -45,6 +45,16 @@ function FilmDetail({ id }) {
   // instantly, with no request.
   const { data: film, isLoading, isRetrying, error, retry } = useResource('films', id)
   const { focusRequest, retryAndFocus } = useRetryWithFocus(retry)
+  // The open tab lives in the URL (?tab=planets), so Back from a record opened
+  // in a tab returns to that tab, and a link can name one. An unknown or missing
+  // value means the first tab. Switching tabs replaces the history entry (Back
+  // still leaves the page in one step), and keepFocus leaves focus on the tab
+  // instead of moving it to the page heading as a new page would.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requested = films.relations.find((r) => r.kind === searchParams.get('tab'))
+  const tab = (requested ?? films.relations[0]).kind
+  const openTab = (kind) =>
+    setSearchParams({ tab: kind }, { replace: true, state: { keepFocus: true } })
   // useState: a value React keeps between renders; calling the setter re-renders
   // the component (like a field whose change triggers Angular's change detection).
   // The selected character outlives the sheet's close animation, so the sheet
@@ -116,13 +126,13 @@ function FilmDetail({ id }) {
         </h2>
         {/* One tab per relation in the registry. Radix Tabs mounts only the active
             panel, so a tab's records are fetched the first time it is opened.
-            defaultValue makes the tabs uncontrolled: they keep their own selection. */}
-        <Tabs defaultValue={films.relations[0].label}>
+            The open tab is kept in the URL (?tab=planets): see openTab above. */}
+        <Tabs value={tab} onValueChange={openTab}>
           <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
             {films.relations.map((relation) => (
               <TabsTrigger
-                key={relation.label}
-                value={relation.label}
+                key={relation.kind}
+                value={relation.kind}
                 className="min-h-10 flex-none px-3"
               >
                 {relation.label} ({relation.urls(film).length})
@@ -130,7 +140,7 @@ function FilmDetail({ id }) {
             ))}
           </TabsList>
           {films.relations.map((relation) => (
-            <TabsContent key={relation.label} value={relation.label} className="pt-4">
+            <TabsContent key={relation.kind} value={relation.kind} className="pt-4">
               <RelatedResources
                 label={relation.label}
                 kind={relation.kind}

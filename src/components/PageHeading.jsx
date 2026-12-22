@@ -56,9 +56,12 @@ export function PageHeading({
   // title stays the same (e.g. a new search on the films page: the URL changes,
   // and focus moves to the heading so the new result count is read next).
   // focusRequest is in the dependencies so each new request focuses again.
+  // A navigation that only records state in the URL (the film page's tab)
+  // passes state { keepFocus: true }: focus stays on the control the user is on.
+  const keepFocus = location.state?.keepFocus === true
   useEffect(() => {
-    if (navigated || focusRequest > 0) ref.current?.focus()
-  }, [navigated, location.key, ref, focusRequest])
+    if ((navigated && !keepFocus) || focusRequest > 0) ref.current?.focus()
+  }, [navigated, keepFocus, location.key, ref, focusRequest])
 
   // Announce only once the page has loaded, so "Loading film" is not read out
   // just before the real title.

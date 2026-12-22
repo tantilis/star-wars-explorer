@@ -156,3 +156,46 @@ describe('retry recovers in place', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
+
+// The film page's open tab lives in the URL (?tab=), so Back from a record
+// opened in a tab returns to that tab, and a link can open a tab directly.
+describe('film tabs in the URL', () => {
+  it('returns to the open tab on Back, without adding history entries for tab changes', async () => {
+    const { user } = renderWithProviders(app)
+    await user.click(await screen.findByRole('link', { name: 'A New Hope' }))
+    const planetsTab = await screen.findByRole('tab', { name: 'Planets (2)' })
+    await user.click(planetsTab)
+    expect(screen.getByTestId('query-string')).toHaveTextContent('?tab=planets')
+    // Focus stays on the tab (it doesn't jump to the page heading like a new page).
+    expect(planetsTab).toHaveFocus()
+
+    const planets = await screen.findByRole('list', { name: 'Planets' })
+    await user.click(await within(planets).findByRole('link', { name: 'Tatooine' }))
+    await screen.findByRole('heading', { level: 1, name: 'Tatooine' })
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('tab', { name: 'Planets (2)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    // One more Back reaches the films list: the tab change replaced the entry.
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('list', { name: 'Films' })).toBeInTheDocument()
+  })
+
+  it('opens the tab named in the URL', async () => {
+    renderWithProviders(app, { route: '/films/1?tab=starships' })
+    expect(await screen.findByRole('tab', { name: /^Starships/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+  })
+
+  it('ignores an unknown tab name', async () => {
+    renderWithProviders(app, { route: '/films/1?tab=bogus' })
+    expect(await screen.findByRole('tab', { name: /^Characters/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+  })
+})

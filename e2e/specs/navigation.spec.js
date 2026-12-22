@@ -57,3 +57,16 @@ test('other relations open from the tabs', async ({ page }) => {
   await page.getByRole('link', { name: 'X-wing' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'X-wing' })).toBeVisible()
 })
+
+test('Back from a record opened in a tab returns to that tab', async ({ page }) => {
+  const film = new FilmDetailPage(page)
+  await film.goto(1)
+  await film.tab('Planets').click()
+  await expect(page).toHaveURL(/\/films\/1\?tab=planets$/)
+  await page.getByRole('link', { name: 'Tatooine' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tatooine' })).toBeVisible()
+
+  await page.goBack()
+  await expect(film.tab('Planets')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('link', { name: 'Tatooine' })).toBeVisible()
+})
