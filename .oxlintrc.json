@@ -1,11 +1,28 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc", "vitest"],
-  "ignorePatterns": ["src/components/ui/**", "dist/**", "coverage/**"],
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc",
+    "vitest"
+  ],
+  "ignorePatterns": [
+    "src/components/ui/**",
+    "dist/**",
+    "coverage/**"
+  ],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
-    "typescript/no-explicit-any": "error"
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "react/no-danger": "error",
+    "react/jsx-no-target-blank": "error",
+    "no-eval": "error"
   }
 }

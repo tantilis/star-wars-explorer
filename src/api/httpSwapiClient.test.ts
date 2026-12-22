@@ -4,6 +4,7 @@ import { server } from '../../test/msw/server'
 import { swapiUrl } from '../../test/msw/handlers'
 import { ApiError } from './errors'
 import { createHttpSwapiClient } from './httpSwapiClient'
+import { films, fixture } from '../../test/fixtures'
 
 const client = createHttpSwapiClient()
 
@@ -106,12 +107,58 @@ describe('createHttpSwapiClient', () => {
     let requested = ''
     const fetchFn: typeof fetch = async (input) => {
       requested = String(input)
-      return Response.json({ name: 'Luke Skywalker' })
+      return Response.json(fixture('people', '1'))
     }
     await createHttpSwapiClient({ baseUrl: 'https://mirror.example/api', fetchFn }).getResource(
       'people',
       '1',
     )
     expect(requested).toBe('https://mirror.example/api/people/1')
+  })
+
+  it('rejects a response that does not match the schema as a parse error', async () => {
+    server.use(http.get(swapiUrl('/people/1'), () => HttpResponse.json({ name: 'Luke' })))
+    const error = await failure(client.getResource('people', '1'))
+    expect(error.kind).toBe('parse')
+  })
+
+  it('rejects a films response that is not a list', async () => {
+    server.use(http.get(swapiUrl('/films'), () => HttpResponse.json({ results: [] })))
+    const error = await failure(client.getFilms())
+    expect(error.kind).toBe('parse')
+  })
+
+  it('refuses non-numeric ids and foreign links without making a request', async () => {
+    let requests = 0
+    const counting = createHttpSwapiClient({
+      fetchFn: async () => {
+        requests++
+        return Response.json({})
+      },
+    })
+    const refused = [
+      counting.getResource('people', '../films'),
+      counting.getResource('people', '1 OR 1=1'),
+      counting.getByUrl('https://swapi.info/api/people/1?x=y'),
+      counting.getByUrl('https://swapi.info.evil.example/api/people/1'),
+      counting.getByUrl('https://swapi.info/api/wookiees/1'),
+    ]
+    for (const request of refused) expect((await failure(request)).isNotFound).toBe(true)
+    expect(requests).toBe(0)
+  })
+
+  it('sends no credentials or referrer', async () => {
+    let init: RequestInit | undefined
+    const fetchFn: typeof fetch = async (_input, requestInit) => {
+      init = requestInit
+      return Response.json(films)
+    }
+    await createHttpSwapiClient({ fetchFn }).getFilms()
+    expect(init?.credentials).toBe('omit')
+    expect(init?.referrerPolicy).toBe('no-referrer')
+  })
+
+  it('only talks to an https API', () => {
+    expect(() => createHttpSwapiClient({ baseUrl: 'http://swapi.info/api' })).toThrow(/https/)
   })
 })
