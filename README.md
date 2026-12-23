@@ -102,7 +102,7 @@ how the tests swap in fakes.
   and links accept a record of any kind. Favorites are deliberately narrower: only films and
   people. The real client and the test fake are interchangeable; the contract tests
   (`*.contract.test.js`) prove it, as do the two `FavoritesStore` implementations.
-- **Interface segregation:** small contracts: `SwapiClient` has three methods; each hook returns
+- **Interface segregation:** small contracts: `SwapiClient` has four methods; each hook returns
   only what its callers use (`useFilms`: `{ films, isLoading, isRetrying, error, retry }`;
   `useResource`: `{ data, isLoading, isRetrying, error, retry }`; `useResources`:
   `{ items, isLoading }`); components take just the props they render.
@@ -143,7 +143,7 @@ Written test-first. Four layers, all run in CI:
 
 | Layer       | Tool                           | Tests                                                          | What it covers                                                                                                                                                                                                                                                                  |
 | ----------- | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | Vitest                         | 253                                                            | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests, config and tooling      |
+| Unit        | Vitest                         | 263                                                            | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests, config and tooling      |
 | UI          | Vitest + Testing Library       | 35                                                             | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                                            |
 | Integration | Vitest + Testing Library + MSW | 60                                                             | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, live updates without reload, telemetry |
 | End-to-end  | Playwright                     | 83 per mocked project (six projects, run counts below), 3 live | the built app in Chromium, Firefox and WebKit: journeys, errors, accessibility scans, keyboard-only use, breakpoint matrix, live resize and rotation, live updates, reflow/zoom/text spacing, reduced motion, CSP                                                               |
