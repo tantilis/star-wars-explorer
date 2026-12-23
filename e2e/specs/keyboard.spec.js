@@ -3,7 +3,7 @@
 // The API is served from test/fixtures by Playwright's page.route
 // (support/mockApi.js), against the production build.
 import { expect, test } from '@playwright/test'
-import { mockApi } from '../support/mockApi'
+import { leaveOutOfCollection, mockApi } from '../support/mockApi'
 
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(isMobile, 'keyboard journey runs on desktop')
@@ -114,6 +114,8 @@ test('Try again keeps focus on the page: it lands on the heading', async ({ page
 })
 
 test('Retry on one character moves focus to that character once loaded', async ({ page }) => {
+  // C-3PO is missing from the people collection, so the app asks for him on his own.
+  await leaveOutOfCollection(page, 'people', '2')
   await failUntilRetried(page, 'https://swapi.info/api/people/2')
   await page.goto('/films/1')
   const retry = page.getByRole('button', { name: 'Retry loading character' })

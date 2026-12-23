@@ -33,3 +33,19 @@ export function fixture(kind, id) {
   // the checker can't see; import.meta.glob types every file as unknown.
   return /** @type {import('@/domain/types').RecordsByKind[K] | undefined} */ (record)
 }
+
+/**
+ * Every captured record of one kind, in id order, as GET /<kind> (e.g. /people)
+ * returns the whole collection.
+ * @template {import('@/domain/types').ResourceKind} K
+ * @param {K} kind e.g. "people"
+ * @returns {import('@/domain/types').RecordsByKind[K][]}
+ */
+export function collection(kind) {
+  if (kind === 'films') return /** @type {import('@/domain/types').RecordsByKind[K][]} */ (films)
+  const ids = Object.keys(records)
+    .map((path) => path.match(new RegExp(`^\\./${kind}-(\\d+)\\.json$`))?.[1])
+    .filter(Boolean)
+    .sort((a, b) => Number(a) - Number(b))
+  return ids.map((id) => fixture(kind, id))
+}

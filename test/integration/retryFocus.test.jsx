@@ -8,7 +8,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { films, fixture } from '../fixtures'
 import { server } from '../msw/server'
-import { swapiUrl } from '../msw/handlers'
+import { collectionWithout, swapiUrl } from '../msw/handlers'
 import { renderWithProviders } from '../renderWithProviders'
 
 /** An MSW handler that fails the first request with a 500, then returns `body`. */
@@ -53,7 +53,8 @@ describe('Try again on a page', () => {
 // Inline retry in a related list: focus moves to the item that loaded.
 describe('Retry on one related item', () => {
   it('focus lands on the character that loaded', async () => {
-    server.use(failOnce('/people/2', fixture('people', '2')))
+    // C-3PO is missing from the collection, so he is requested on his own, and that fails once.
+    server.use(collectionWithout('people', '2'), failOnce('/people/2', fixture('people', '2')))
     const { user } = renderWithProviders(null, { route: '/films/1' })
     const retry = await screen.findByRole('button', { name: 'Retry loading character' })
     retry.focus()

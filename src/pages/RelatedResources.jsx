@@ -8,8 +8,9 @@ import { useResources } from '@/hooks/useResources'
 
 /**
  * Loads the records behind `urls` and renders them as a list.
- * Each record is its own cached query, fetched in parallel; a record already
- * loaded elsewhere (e.g. the same character in another film) comes from the cache.
+ * Several uncached records of the kind are loaded with one request for the
+ * whole collection (see useResources); a record already loaded elsewhere (e.g.
+ * the same character in another film) comes from the cache.
  * Props are the component's inputs, like @Input() fields in Angular.
  * @param {{ label: string, kind: import('@/domain/types').ResourceKind, urls: string[],
  *   onSelect?: (url: string) => void }} props
@@ -18,6 +19,6 @@ import { useResources } from '@/hooks/useResources'
  *   instead of links to the record's page.
  */
 export function RelatedResources({ label, kind, urls, onSelect }) {
-  const { items } = useResources(urls)
+  const { items } = useResources(kind, urls)
   return <RelatedList label={label} kind={kind} items={items} onSelect={onSelect} />
 }

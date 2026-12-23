@@ -8,13 +8,14 @@
 // (open/closed, dependency inversion).
 //
 // Security controls live here, in the one place that talks to the network:
-// - HTTPS only, and only to the configured API (an allowlist of kind + numeric id);
+// - HTTPS only, and only to the configured API (an allowlist: a known kind, plus
+//   a numeric id for a single record);
 // - no cookies or referrer are sent with requests;
 // - every response is validated against a zod schema before the app sees it.
 
 import { config } from '@/config'
 import { idFromUrl, isResourceKind, kindFromUrl } from '@/domain/ids'
-import { filmListSchema, schemas } from '@/domain/schemas'
+import { collectionSchemas, filmListSchema, schemas } from '@/domain/schemas'
 import { ApiError } from './errors'
 
 /**
@@ -154,6 +155,15 @@ export function createHttpSwapiClient({
         return Promise.reject(new ApiError('http', url, 404))
       }
       return getRecord(kind, id, signal)
+    },
+
+    // The whole collection of one kind, e.g. GET /people: every record in one
+    // response, used to load a page's related records in one request. Only a
+    // known kind is sent, so this can't be pointed at another path either.
+    getAll: (kind, signal) => {
+      const url = `${baseUrl}/${encodeURIComponent(kind)}`
+      if (!isResourceKind(kind)) return Promise.reject(new ApiError('http', url, 404))
+      return getJson(url, collectionSchemas[kind], signal)
     },
   }
 }

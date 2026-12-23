@@ -16,7 +16,7 @@ const missingMethods = (client) =>
 // The checker itself catches a client with missing methods.
 describe('missingMethods (the contract check itself)', () => {
   it('flags an object without the methods', () => {
-    expect(missingMethods({ getFilms: () => {} })).toEqual(['getResource', 'getByUrl'])
+    expect(missingMethods({ getFilms: () => {} })).toEqual(['getResource', 'getByUrl', 'getAll'])
   })
 })
 
@@ -43,6 +43,24 @@ describe.each([
   it('getByUrl resolves to a valid record', async () => {
     const planet = await create().getByUrl('https://swapi.info/api/planets/1')
     expect(schemas.planets.safeParse(planet).success).toBe(true)
+  })
+
+  it('getAll resolves to every record of one kind, each valid', async () => {
+    const people = await create().getAll('people')
+    expect(people.length).toBeGreaterThan(1)
+    for (const person of people) expect(schemas.people.safeParse(person).success).toBe(true)
+    expect(people.map((p) => p.name)).toContain('Luke Skywalker')
+  })
+
+  it('getAll rejects an unknown kind with a not-found ApiError', async () => {
+    // Cast: the point is a kind outside ResourceKind, e.g. from a bad link.
+    const kind = /** @type {import('@/domain/types').ResourceKind} */ (
+      /** @type {unknown} */ ('wookiees')
+    )
+    await expect(create().getAll(kind)).rejects.toMatchObject({
+      name: 'ApiError',
+      isNotFound: true,
+    })
   })
 
   it('rejects an unknown record with a not-found ApiError', async () => {

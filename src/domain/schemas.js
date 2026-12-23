@@ -134,3 +134,30 @@ export const schemas = {
 
 /** GET /films returns a plain array of films (not a paged { results } object). */
 export const filmListSchema = z.array(film)
+
+/**
+ * A whole collection (GET /people, /planets...), checked one record at a time:
+ * the body must be an array, but a record that doesn't match its schema is left
+ * out rather than failing the list. That keeps the per-record tolerance the app
+ * had when every related record was its own request: the page then asks for
+ * the missing record on its own, and only that request reports the error.
+ * @template {z.ZodType} T
+ * @param {T} record the schema for one record
+ */
+const tolerantList = (record) =>
+  z.array(z.unknown()).transform((items) =>
+    items.flatMap((item) => {
+      const parsed = record.safeParse(item)
+      return parsed.success ? [/** @type {z.infer<T>} */ (parsed.data)] : []
+    }),
+  )
+
+/** One collection schema per kind, looked up like `schemas`: collectionSchemas[kind]. */
+export const collectionSchemas = {
+  films: tolerantList(film),
+  people: tolerantList(person),
+  planets: tolerantList(planet),
+  starships: tolerantList(starship),
+  vehicles: tolerantList(vehicle),
+  species: tolerantList(species),
+}

@@ -1,7 +1,7 @@
 // The contract the rest of the app depends on (dependency inversion): hooks and
 // pages ask a SwapiClient for data and never call fetch themselves. The real
 // implementation is createHttpSwapiClient (httpSwapiClient.js); tests inject a
-// fake with the same three methods. SwapiClient.contract.test.js checks that
+// fake with the same four methods. SwapiClient.contract.test.js checks that
 // both satisfy this contract.
 //
 // Layer: api. This is the JavaScript stand-in for a C# interface (ISwapiClient):
@@ -22,7 +22,11 @@
  *   One record by kind and id, typed by kind: getResource("people", "1") gives a Person.
  * @property {(url: string, signal?: AbortSignal) => Promise<import('@/domain/types').SwapiResource>} getByUrl
  *   One record by the absolute URL SWAPI uses to link records.
+ * @property {<K extends import('@/domain/types').ResourceKind>(kind: K, signal?: AbortSignal) => Promise<import('@/domain/types').RecordsByKind[K][]>} getAll
+ *   Every record of one kind in one response (SWAPI has no batch endpoint, but
+ *   GET /people returns all 82 people unpaginated). Each record is validated on
+ *   its own; one that fails is left out instead of failing the whole list.
  */
 
 /** The method names every SwapiClient must provide (used by the contract test). */
-export const SWAPI_CLIENT_METHODS = ['getFilms', 'getResource', 'getByUrl']
+export const SWAPI_CLIENT_METHODS = ['getFilms', 'getResource', 'getByUrl', 'getAll']

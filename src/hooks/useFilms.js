@@ -1,14 +1,16 @@
 // All films, cached for the session.
 //
 // Layer: hooks. Used by pages/FilmsPage.jsx. Depends on the injected
-// SwapiClient (via context) and TanStack Query; never on fetch directly.
+// SwapiClient (via context), TanStack Query and collections.js; never on fetch
+// directly. The films list is the films collection (collections.js), so each
+// film is also cached on its own and opening one from the list needs no request.
 //
 // Custom hook: a plain function whose name starts with "use" and that calls
 // other hooks. It packages data access for components, much like an Angular
 // service method returning an observable, but it re-renders the caller itself.
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSwapiClient } from '@/api/SwapiClientContext'
-import { queryKeys } from './queryKeys'
+import { collectionQuery } from './collections'
 
 /**
  * @typedef {object} FilmsResult
@@ -27,14 +29,12 @@ import { queryKeys } from './queryKeys'
  */
 export function useFilms() {
   const client = useSwapiClient()
+  const queryClient = useQueryClient()
   // useQuery fetches on first use, caches under the key, and re-renders this
-  // component when the state changes (loading -> data or error).
-  const query = useQuery({
-    queryKey: queryKeys.films(),
-    // TanStack Query passes an AbortSignal; forwarding it lets an abandoned
-    // request be cancelled.
-    queryFn: ({ signal }) => client.getFilms(signal),
-  })
+  // component when the state changes (loading -> data or error). The query's
+  // function forwards TanStack Query's AbortSignal, so an abandoned request is
+  // cancelled.
+  const query = useQuery(collectionQuery(client, queryClient, 'films'))
   // A small app-specific result, so pages don't depend on TanStack's full API.
   return {
     films: query.data,

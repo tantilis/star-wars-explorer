@@ -106,17 +106,27 @@ how the tests swap in fakes.
 
 ### Design decisions and trade-offs
 
-- **Per-record fetching** (`/people/1`, as the brief's example) with a session cache, rather than
-  downloading whole collections. A film page loads only the characters it lists, in parallel; a
-  character shared by several films is fetched once. Trade-off: more requests on a cold film page
-  (the alternative, one `/people` call of ~45 KB, would be fewer requests but more data up front).
+- **One collection request per kind for related records**, with a session cache. swapi.info has
+  no batch endpoint, but `GET /people` returns all 82 people in one unpaginated response. When a
+  page lists two or more uncached records of a kind (a film's characters, planets, starships...),
+  it fetches that kind's collection once and caches every record from it, so a cold `/films/1` is
+  two requests (the film, then `/people`) instead of 19. Trade-off: one larger download (about
+  45 KB uncompressed, about 4 KB when the CDN compresses it) against many ~0.7 KB ones; in
+  exchange, later films and a character's own page are served from the cache. A deep link
+  (`/people/1`) and a single related record (a homeworld) still fetch just that record. The films
+  list is the films collection, so opening a film from it needs no request.
 - **`staleTime: Infinity`:** SWAPI data never changes, so a record is fetched once per session.
   Retries: 2 for network errors and 5xx; none for 4xx or timeouts (a timeout has already made the
   user wait 10 s). The page's Try again button retries any failure by hand.
-- **One failure never hides the rest:** each linked record is its own query; a failed one shows an
-  inline "Couldn't load this character" with its own retry.
+- **One failure never hides the rest:** each linked record keeps its own query. A record the
+  collection didn't deliver (left out because it failed validation, or the collection request
+  failed) is then requested on its own; if that fails too, it shows an inline "Couldn't load this
+  character" with its own retry, and the others stay listed. If the collection request fails
+  after its retries, the page falls back to one request per record (a timed-out collection
+  therefore means up to two 10 s waits before an item shows its error).
 - **Validated at the boundary:** every response is checked against a zod schema; a mismatch
-  becomes a clear "unexpected data" error instead of a broken page.
+  becomes a clear "unexpected data" error instead of a broken page. A collection is checked one
+  record at a time, so one malformed record costs only itself.
 - **JavaScript with JSDoc:** the public contracts are documented as JSDoc types (editor help);
   runtime safety comes from the zod schemas and the contract tests.
 - **Bio in a side sheet** keeps the film in view; "View full profile" opens the full page.
@@ -127,13 +137,13 @@ Written test-first. Four layers, all run in CI:
 
 | Layer       | Tool                           | Tests                                                          | What it covers                                                                                                                                                                                                                                                                  |
 | ----------- | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | Vitest                         | 239                                                            | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests, config and tooling      |
+| Unit        | Vitest                         | 253                                                            | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests, config and tooling      |
 | UI          | Vitest + Testing Library       | 35                                                             | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                                            |
-| Integration | Vitest + Testing Library + MSW | 56                                                             | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, live updates without reload, telemetry |
-| End-to-end  | Playwright                     | 82 per mocked project (six projects, run counts below), 2 live | the built app in Chromium, Firefox and WebKit: journeys, errors, accessibility scans, keyboard-only use, breakpoint matrix, live resize and rotation, live updates, reflow/zoom/text spacing, reduced motion, CSP                                                               |
+| Integration | Vitest + Testing Library + MSW | 60                                                             | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, live updates without reload, telemetry |
+| End-to-end  | Playwright                     | 83 per mocked project (six projects, run counts below), 3 live | the built app in Chromium, Firefox and WebKit: journeys, errors, accessibility scans, keyboard-only use, breakpoint matrix, live resize and rotation, live updates, reflow/zoom/text spacing, reduced motion, CSP                                                               |
 
-End-to-end runs per mocked project (ran / skipped by design): Chromium desktop 81 / 1, tablet
-45 / 37, phone 44 / 38, Firefox 79 / 3, WebKit 79 / 3, mobile Safari 42 / 40. The skips are
+End-to-end runs per mocked project (ran / skipped by design): Chromium desktop 82 / 1, tablet
+46 / 37, phone 45 / 38, Firefox 80 / 3, WebKit 80 / 3, mobile Safari 43 / 40. The skips are
 deliberate: the keyboard journey and the desktop breakpoint matrix don't run on touch devices,
 rotation only runs on them, and the layout-shift checks need Chromium's Layout Instability API.
 
@@ -251,7 +261,7 @@ screen readers.
 | Control                                                                                                                          | Where                                                     | Tested by                                                     |
 | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
 | Every API response validated with zod; a mismatch is an error, not a broken page                                                 | `domain/schemas.js`, `api/httpSwapiClient.js`             | `httpSwapiClient.test.js`, `schemas.test.js`                  |
-| Requests only to `https://swapi.info/api/<kind>/<numeric id>` (allowlist); anything else is refused without a request            | `api/httpSwapiClient.js`                                  | `httpSwapiClient.test.js`                                     |
+| Requests only to `https://swapi.info/api/<kind>[/<numeric id>]` (allowlist); anything else is refused without a request          | `api/httpSwapiClient.js`                                  | `httpSwapiClient.test.js`                                     |
 | Route params validated before any fetch                                                                                          | `pages/isValidId.js`, `pages/ResourceDetailPage.jsx`      | `errors.test.jsx`                                             |
 | No cookies or referrer sent (`credentials: "omit"`, `referrerPolicy: "no-referrer"`)                                             | `api/httpSwapiClient.js`                                  | unit test + `security.spec.js`                                |
 | HTTPS-only API base URL                                                                                                          | `api/httpSwapiClient.js`                                  | unit test                                                     |
@@ -369,24 +379,29 @@ without touching the app.
 
 Lighthouse, mobile profile (see Performance targets for what it simulates), median of three runs
 of the production build (`vite preview`) against the live API. Before is the previous release,
-after is this one, measured the same way on the same machine:
+after is this one, measured the same way on the same machine (API requests: calls to swapi.info
+on a cold load):
 
-| Page         | Performance | Largest paint (LCP) | Blocking time (TBT) | Layout shift (CLS) | Accessibility |
-| ------------ | ----------- | ------------------- | ------------------- | ------------------ | ------------- |
-| `/`          | 100 → 100   | 0.9 s → 0.9 s       | 16 ms → 16 ms       | 0 → 0              | 100           |
-| `/films/1`   | 87 → 88     | 3.7 s → 3.8 s       | 96 ms → 98 ms       | 0.084 → 0          | 100           |
-| `/people/1`  | 88 → 89     | 3.7 s → 3.7 s       | 16 ms → 14 ms       | 0.084 → 0          | 100           |
-| `/favorites` | 100 → 100   | 0.9 s → 0.9 s       | 0 ms → 0 ms         | 0 → 0              | 100           |
+| Page         | API requests | Performance | Largest paint (LCP) | Blocking time (TBT) | Layout shift (CLS) | Accessibility |
+| ------------ | ------------ | ----------- | ------------------- | ------------------- | ------------------ | ------------- |
+| `/`          | 1 → 1        | 100 → 100   | 0.9 s → 0.9 s       | 23 ms → 20 ms       | 0 → 0              | 100           |
+| `/films/1`   | 19 → 2       | 89 → 91     | 3.7 s → 3.6 s       | 97 ms → 20 ms       | 0 → 0              | 100           |
+| `/people/1`  | 10 → 5       | 90 → 90     | 3.7 s → 3.7 s       | 14 ms → 0 ms        | 0 → 0              | 100           |
+| `/favorites` | 0 → 0        | 100 → 100   | 0.9 s → 0.9 s       | 0 ms → 0 ms         | 0 → 0              | 100           |
 
-Initial JavaScript (the entry script every first visit downloads): 181.0 KB gzip, unchanged.
+Initial JavaScript (the entry script every first visit downloads): 181.2 KB gzip (was 181.0).
 
-**What changed:** on the detail pages the footer used to move down when the data arrived (CLS
-0.084). `<main>` now reserves at least the viewport's height (`min-h-dvh`), so the footer starts
-below the fold; `e2e/specs/load.spec.js` fails on a shift while late data or late fonts arrive.
-Earlier, preloading the fonts with `font-display: optional` took the pages from 87, 73, 74 and 88
-(CLS 0.24 to 0.33) to the numbers above, and `index.html` preconnects to the API.
+**What changed:** a film page used to request each character on the open tab separately (19 API
+requests, 26 in all, for `/films/1`). Related records now come from one collection request per
+kind (see Design decisions), so `/films/1` makes 2 API requests (9 in all) and transfers about
+16 KB less; blocking time fell from 97 to 20 ms because the page no longer processes 18 separate
+responses. `/people/1` lists its homeworld, films, starships and vehicles with 4 requests instead
+of 9. `load.spec.js` and `filmDetail.test.jsx` fail if a cold film page makes more than its two
+API requests. Earlier releases removed the layout shift (`<main>` reserves the viewport's height,
+`min-h-dvh`; CLS 0.084 to 0), preloaded the fonts with `font-display: optional` (CLS 0.24 to 0.33
+to 0) and preconnect to the API from `index.html`.
 
-**Detail-page LCP stays above 2.5 s (about 3.7 s).** The largest content on a film or character
+**Detail-page LCP stays above 2.5 s (about 3.6 to 3.7 s).** The largest content on a film or character
 page is the API's data, so on a deep link the browser downloads and runs the app's script, then
 asks the third-party swapi.info API, each a round trip on the simulated slow 4G connection. That
 is why the LCP assertion warns rather than fails. Two changes aimed at it were built, measured

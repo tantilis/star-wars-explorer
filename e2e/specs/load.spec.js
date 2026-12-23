@@ -101,3 +101,18 @@ test('the connection to the Star Wars API is opened before the app asks for data
   const preconnect = page.locator('link[rel="preconnect"][href="https://swapi.info"]')
   await expect(preconnect).toHaveAttribute('crossorigin', '')
 })
+
+test('a cold film page asks the API twice: the film, then all its characters at once', async ({
+  page,
+}) => {
+  const requested = []
+  page.on('request', (request) => {
+    if (request.url().startsWith('https://swapi.info/'))
+      requested.push(new URL(request.url()).pathname)
+  })
+  await page.goto('/films/1')
+  const characters = page.getByRole('list', { name: 'Characters' })
+  await expect(characters.getByRole('button')).toHaveCount(5)
+  await expect(characters.getByRole('button', { name: 'Luke Skywalker' })).toBeVisible()
+  expect(requested).toEqual(['/api/films/1', '/api/people'])
+})

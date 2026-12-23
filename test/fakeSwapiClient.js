@@ -6,8 +6,8 @@
 // inversion; Liskov substitution is pinned by SwapiClient.contract.test.js).
 
 import { ApiError } from '@/api/errors'
-import { idFromUrl, kindFromUrl } from '@/domain/ids'
-import { films, fixture } from './fixtures'
+import { idFromUrl, isResourceKind, kindFromUrl } from '@/domain/ids'
+import { collection, films, fixture } from './fixtures'
 
 /**
  * Fake SwapiClient. Answers from the fixtures, records every call, and can be
@@ -15,10 +15,15 @@ import { films, fixture } from './fixtures'
  * like the real client.
  */
 export class FakeSwapiClient {
-  /** Every call made, e.g. "films" or "people/1", so tests can count requests. */
+  /**
+   * Every call made, so tests can count requests: "films" (getFilms or
+   * getAll("films")), "people" (getAll), "people/1" (getResource, getByUrl).
+   */
   calls = []
-  /** Keys ("films" or "people/1") that should fail, with the error to throw. */
+  /** Keys ("films", "people" or "people/1") that should fail, with the error to throw. */
   failures = new Map()
+  /** Records ("people/2") that getAll leaves out of their collection, as if never delivered. */
+  leftOut = new Set()
 
   /** @returns {Promise<import('@/domain/types').Film[]>} all films, or the configured failure */
   async getFilms() {
@@ -26,6 +31,22 @@ export class FakeSwapiClient {
     const failure = this.failures.get('films')
     if (failure) throw failure
     return films
+  }
+
+  /**
+   * @template {import('@/domain/types').ResourceKind} K
+   * @param {K} kind e.g. "people"
+   * @returns {Promise<import('@/domain/types').RecordsByKind[K][]>} every fixture of the kind
+   *   (minus `leftOut`), the configured failure, or a 404 ApiError for an unknown kind
+   */
+  async getAll(kind) {
+    this.calls.push(kind)
+    const failure = this.failures.get(kind)
+    if (failure) throw failure
+    if (!isResourceKind(kind)) throw new ApiError('http', kind, 404)
+    return collection(kind).filter(
+      (record) => !this.leftOut.has(`${kind}/${idFromUrl(record.url)}`),
+    )
   }
 
   /**

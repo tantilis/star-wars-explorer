@@ -8,7 +8,7 @@ import { server } from '../../test/msw/server'
 import { swapiUrl } from '../../test/msw/handlers'
 import { ApiError } from './errors'
 import { createHttpSwapiClient } from './httpSwapiClient'
-import { films, fixture } from '../../test/fixtures'
+import { collection, films, fixture } from '../../test/fixtures'
 
 const client = createHttpSwapiClient()
 
@@ -40,6 +40,33 @@ describe('createHttpSwapiClient', () => {
   it('gets a record by its SWAPI URL', async () => {
     const planet = await client.getByUrl('https://swapi.info/api/planets/1')
     expect(planet).toMatchObject({ name: 'Tatooine' })
+  })
+
+  it('gets a whole collection in one request', async () => {
+    const requested = []
+    const fetchFn = async (input) => {
+      requested.push(String(input))
+      return Response.json(collection('people'))
+    }
+    const people = await createHttpSwapiClient({ fetchFn }).getAll('people')
+    expect(requested).toEqual(['https://swapi.info/api/people'])
+    expect(people.map((p) => p.name)).toEqual(collection('people').map((p) => p.name))
+  })
+
+  it('leaves a malformed record out of a collection and keeps the rest', async () => {
+    const [luke, ...rest] = collection('people')
+    server.use(
+      http.get(swapiUrl('/people'), () =>
+        HttpResponse.json([{ ...luke, height: 172 }, { name: 'not a person' }, ...rest]),
+      ),
+    )
+    const people = await client.getAll('people')
+    expect(people.map((p) => p.name)).toEqual(rest.map((p) => p.name))
+  })
+
+  it('rejects a collection that is not a list as a parse error', async () => {
+    server.use(http.get(swapiUrl('/people'), () => HttpResponse.json({ results: [] })))
+    expect((await failure(client.getAll('people'))).kind).toBe('parse')
   })
 
   it('maps a 404 to a non-retryable not-found error', async () => {
@@ -148,6 +175,9 @@ describe('createHttpSwapiClient', () => {
       counting.getByUrl('https://swapi.info/api/people/1?x=y'),
       counting.getByUrl('https://swapi.info.evil.example/api/people/1'),
       counting.getByUrl('https://swapi.info/api/wookiees/1'),
+      counting.getAll(
+        /** @type {import('@/domain/types').ResourceKind} */ (/** @type {unknown} */ ('../films')),
+      ),
     ]
     for (const request of refused) expect((await failure(request)).isNotFound).toBe(true)
     expect(requests).toBe(0)

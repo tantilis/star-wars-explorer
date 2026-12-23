@@ -2,10 +2,12 @@
 // The API is faked with a FakeSwapiClient (in-memory fixtures) injected through
 // context by hookWrapper, which also gives each test a fresh QueryClient with
 // retries off. client.calls records each request so tests can count them.
+import { useQueryClient } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { FakeSwapiClient } from '../../test/fakeSwapiClient'
 import { hookWrapper } from '../../test/hookWrapper'
+import { queryKeys } from './queryKeys'
 import { useFilms } from './useFilms'
 import { useResource } from './useResource'
 
@@ -39,6 +41,26 @@ describe('useResource', () => {
       { wrapper: hookWrapper(client) },
     )
     await waitFor(() => expect(result.current.data?.title).toBe('A New Hope'))
+    expect(client.calls).toEqual(['films'])
+  })
+
+  it('takes a record from a cached collection even after its own entry was dropped', async () => {
+    const client = new FakeSwapiClient()
+    const wrapper = hookWrapper(client)
+    // The films list stays in use (as on the home page) ...
+    const list = renderHook(
+      () => {
+        const { films } = useFilms()
+        return { films, queryClient: useQueryClient() }
+      },
+      { wrapper },
+    )
+    await waitFor(() => expect(list.result.current.films).toHaveLength(6))
+    // ... while the unused per-film entry is dropped (gcTime, 30 idle minutes).
+    list.result.current.queryClient.removeQueries({ queryKey: queryKeys.resource('films', '1') })
+
+    const { result } = renderHook(() => useResource('films', '1'), { wrapper })
+    expect(result.current.data?.title).toBe('A New Hope')
     expect(client.calls).toEqual(['films'])
   })
 

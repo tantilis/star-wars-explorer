@@ -3,7 +3,7 @@
 // Playwright's page.route (support/mockApi.js), against the production build.
 import { expect, test } from '@playwright/test'
 import { FilmDetailPage } from '../pages/FilmDetailPage'
-import { mockApi } from '../support/mockApi'
+import { leaveOutOfCollection, mockApi } from '../support/mockApi'
 
 test.beforeEach(async ({ page }) => mockApi(page))
 
@@ -30,6 +30,8 @@ test('an unknown film shows the not-found page', async ({ page }) => {
 })
 
 test('one failing character leaves the others listed, with a retry', async ({ page }) => {
+  // C-3PO is missing from the people collection, so the app asks for him on his own; that fails.
+  await leaveOutOfCollection(page, 'people', '2')
   await page.route('https://swapi.info/api/people/2', (route) =>
     route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' } }),
   )
