@@ -6,8 +6,8 @@
 // film is also cached on its own and opening one from the list needs no request.
 //
 // Custom hook: a plain function whose name starts with "use" and that calls
-// other hooks. It packages data access for components, much like an Angular
-// service method returning an observable, but it re-renders the caller itself.
+// other hooks. It packages data access for components and re-renders the
+// caller itself when the data changes.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSwapiClient } from '@/api/SwapiClientContext'
 import { collectionQuery } from './collections'

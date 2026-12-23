@@ -15,7 +15,7 @@ import { onCLS, onINP, onLCP } from 'web-vitals'
 export function useTelemetryWiring(queryClient, telemetry) {
   // Subscribe to the query cache. subscribe() returns an unsubscribe function;
   // returning it from the effect makes it the cleanup, which React runs on
-  // unmount or before re-running with new dependencies (like ngOnDestroy).
+  // unmount or before re-running with new dependencies.
   useEffect(
     () =>
       queryClient.getQueryCache().subscribe((event) => {

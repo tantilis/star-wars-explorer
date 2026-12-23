@@ -5,7 +5,7 @@
 // Layer: api. AppProviders.jsx (and test wrappers) render SwapiClientProvider;
 // the data hooks in hooks/ call useSwapiClient(). Depends only on React.
 //
-// Context provider: like registering a service in Angular DI or an
+// Context provider: like registering a service in an
 // IServiceCollection; any component below it can inject the client with
 // useSwapiClient().
 import { createContext, use } from 'react'

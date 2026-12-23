@@ -141,7 +141,7 @@ how the tests swap in fakes.
 
 ## Testing
 
-Written test-first. Four layers, all run in CI:
+Mostly written test-first. Four layers, all run in CI:
 
 | Layer       | Tool                           | Tests                                                          | What it covers                                                                                                                                                                                                                                                                  |
 | ----------- | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -223,7 +223,7 @@ WCAG 2.2 and left out.
 | Sensory characteristics (1.3.3)                                         | No instruction relies on shape, position or sound; errors name their field                                                                                                                                                 | `FilmSearchForm.test.jsx`                                                                       | —                                                      |
 | Orientation and reflow (1.3.4, 1.4.10)                                  | Works in both orientations; one column at 320 px with no sideways scrolling                                                                                                                                                | `resize.spec.js` (rotation), `responsive.spec.js` (320 px reflow), `breakpoints.spec.js`        | Visual review at 1440, 390 and 320 px done             |
 | Identify input purpose (1.3.5)                                          | Not applicable: no field asks for information about the user                                                                                                                                                               | —                                                                                               | —                                                      |
-| Use of color (1.4.1)                                                    | Color is never the only cue: the current section and links in text are underlined, a favorite's star is filled (and `aria-pressed`), errors are written out                                                                | axe (`link-in-text-block`), `FavoriteToggle.test.jsx`                                           | Visual review done                                     |
+| Use of color (1.4.1)                                                    | Color is never the only cue: the current section (on the Films and Favorites pages) and links in text are underlined, a favorite's star is filled (and `aria-pressed`), errors are written out                             | axe (`link-in-text-block`), `FavoriteToggle.test.jsx`                                           | Visual review done                                     |
 | Audio control (1.4.2)                                                   | Not applicable: no audio                                                                                                                                                                                                   | —                                                                                               | —                                                      |
 | Contrast (1.4.3, 1.4.11)                                                | Text 4.5:1 or more (most 7:1), borders and focus ring 3:1 or more                                                                                                                                                          | axe `color-contrast` in the browser on every page and state                                     | Visual review done                                     |
 | Resize, zoom and text spacing (1.4.4, 1.4.12)                           | Relative units; no clipped text at 200 % zoom or with increased spacing                                                                                                                                                    | `responsive.spec.js`                                                                            | —                                                      |
@@ -478,7 +478,7 @@ which varies from run to run; they show in the Lighthouse step's output and repo
    linked to the code. Open `docs/readiness/index.html` in a browser; it is not part of the app or
    its build.
 
-The app was built with AI-assisted development, as the brief encouraged, working from the
+The app was built with AI-assisted development, as the panel allowed, working from the
 architecture, SOLID structure and test strategy specified up front.
 
 ## License

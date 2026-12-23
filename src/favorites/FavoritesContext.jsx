@@ -22,14 +22,14 @@ const FavoritesContext = createContext(null)
 
 /**
  * Holds the favorites for everything below it, like a singleton service
- * registered in Angular DI or an IServiceCollection.
+ * registered in an IServiceCollection.
  * Side effect: saves to `store` after every change (and once on mount).
  * @param {{ store: import('./favoritesStore').FavoritesStore, children: import('react').ReactNode }} props
  *   store: where favorites are loaded from and saved to
  */
 export function FavoritesProvider({ store, children }) {
   // useReducer: state that changes only by dispatching actions to a reducer
-  // (like an NgRx store scoped to this provider). The third argument is a lazy
+  // (the state lives in this provider). The third argument is a lazy
   // initialiser: the store is read once, on first render, not on every render.
   const [favorites, dispatch] = useReducer(favoritesReducer, store, (s) => s.load())
 

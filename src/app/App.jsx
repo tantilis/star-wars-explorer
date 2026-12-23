@@ -14,7 +14,7 @@ import { AppLayout } from './routes'
  * The whole application. Every other real dependency is created by
  * AppProviders' defaults; tests that need fakes render AppProviders directly.
  * `children` (the elements nested inside a component's tags) is how each
- * wrapper below receives what it wraps, like <ng-content> in Angular.
+ * wrapper below receives what it wraps.
  * @param {{ telemetry?: import('@/telemetry/createTelemetry').Telemetry }} props
  *   telemetry: defaults to the configured one; a test passes a fake.
  */

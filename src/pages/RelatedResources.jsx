@@ -11,7 +11,7 @@ import { useResources } from '@/hooks/useResources'
  * Several uncached records of the kind are loaded with one request for the
  * whole collection (see useResources); a record already loaded elsewhere (e.g.
  * the same character in another film) comes from the cache.
- * Props are the component's inputs, like @Input() fields in Angular.
+ * Props are the component's inputs.
  * @param {{ label: string, kind: import('@/domain/types').ResourceKind, urls: string[],
  *   onSelect?: (url: string) => void }} props
  *   label: accessible name of the list; kind: what the URLs point to; urls: SWAPI

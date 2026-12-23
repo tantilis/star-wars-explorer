@@ -12,7 +12,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { cn } from '@/lib/utils'
 
 // NavLink calls className with { isActive } so the current section can be
-// styled (it also sets aria-current="page" on it). Like Angular's routerLinkActive.
+// styled (it also sets aria-current="page" on it).
 const navLink = ({ isActive }) =>
   cn(
     'inline-flex min-h-11 items-center rounded-md px-3 hover:text-gold',
@@ -21,7 +21,7 @@ const navLink = ({ isActive }) =>
 
 /**
  * The page frame. `children` is whatever is nested between <AppShell> tags
- * (like Angular's <ng-content>), here the current route's page.
+ * (here the current route's page).
  * @param {{ children: import('react').ReactNode }} props
  */
 export function AppShell({ children }) {
@@ -40,7 +40,7 @@ export function AppShell({ children }) {
 
       <header className="border-b bg-background/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-          {/* Link/NavLink navigate inside the app without a page reload (Angular's routerLink). */}
+          {/* Link/NavLink navigate inside the app without a page reload. */}
           <Link
             to="/"
             className="font-heading text-xl font-black tracking-tight text-gold [font-stretch:125%]"

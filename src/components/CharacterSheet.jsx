@@ -25,7 +25,7 @@ import { FavoriteToggle } from './FavoriteToggle'
 /**
  * The character sheet: the person's facts, or a loading or error state.
  * Controlled: the parent decides whether it is open (`open`) and is told when
- * the user closes it (`onOpenChange(false)`), like an Angular @Input/@Output pair.
+ * the user closes it (`onOpenChange(false)`).
  * @param {{ person?: import('@/domain/types').Person, open: boolean, onOpenChange: (open: boolean) => void, isLoading: boolean, error: import('@/api/errors').ApiError | null, onRetry?: () => void }} props
  *   person: the loaded record, if any. error/onRetry: show a failure with a retry button.
  */

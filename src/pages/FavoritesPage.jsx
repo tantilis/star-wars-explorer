@@ -26,13 +26,13 @@ export function FavoritesPage() {
   // it injects the favorites API from context, like a constructor-injected service.
   const { favorites, clear } = useFavorites()
   // useRef: a mutable box that survives re-renders without causing one. Here
-  // one holds the <h1> DOM element (like @ViewChild) and one remembers the last count.
+  // one holds the <h1> DOM element and one remembers the last count.
   const headingRef = useRef(null)
   const count = favorites.length
   const previousCount = useRef(count)
 
   // useEffect runs after React has updated the screen. The dependency array
-  // [count] means "run again only when count changes" (like ngOnChanges for one value).
+  // [count] means "run again only when count changes".
   useEffect(() => {
     // Unstarring or "Remove all" removes the very button that had focus, which
     // drops keyboard focus to <body>. Put it on the page heading instead.
@@ -47,7 +47,7 @@ export function FavoritesPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageHeading title="Favorites" headingRef={headingRef} />
         {/* Conditional rendering: `condition && <X/>` renders X only when the
-            condition is true (like *ngIf). */}
+            condition is true. */}
         {favorites.length > 0 && (
           <Button variant="outline" size="lg" onClick={clear}>
             Remove all favorites
@@ -55,7 +55,7 @@ export function FavoritesPage() {
         )}
       </div>
 
-      {/* A ternary picks one of two branches (like *ngIf ... else). */}
+      {/* A ternary picks one of two branches. */}
       {favorites.length === 0 ? (
         <EmptyState
           title="No favorites yet"
@@ -68,7 +68,7 @@ export function FavoritesPage() {
           if (items.length === 0) return null
           return (
             // `key` identifies each item in a list so React can match items
-            // between renders (like trackBy in *ngFor). It must be stable and unique.
+            // between renders. It must be stable and unique.
             <section key={kind} aria-labelledby={`fav-${kind}`} className="flex flex-col gap-3">
               <h2 id={`fav-${kind}`} className="text-2xl font-bold">
                 {title}

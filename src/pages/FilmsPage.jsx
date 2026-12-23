@@ -39,8 +39,8 @@ function resultMessage(count, total, filtered) {
  */
 export function FilmsPage() {
   // Custom hooks: useFilms loads (and caches) every film through TanStack
-  // Query; useSearchParams reads and writes the URL query string, like
-  // ActivatedRoute.queryParamMap plus router.navigate in Angular.
+  // Query; useSearchParams reads and writes the URL query string, where the
+  // search filters live.
   const { films, isLoading, isRetrying, error, retry } = useFilms()
   const { focusRequest, retryAndFocus } = useRetryWithFocus(retry)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -73,7 +73,7 @@ export function FilmsPage() {
         // Forward, Reset) it shows them, without being remounted.
         initial={filters}
         currentYear={currentYear}
-        // Callback props are how a child reports to its parent (like @Output() events).
+        // Callback props are how a child reports to its parent.
         onSubmit={(next) => {
           const params = filtersToSearchParams(next)
           // An unchanged search adds no history entry (Back stays one press).

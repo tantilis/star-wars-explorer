@@ -3,7 +3,7 @@
 // Used by App (with the real defaults) and by test helpers (with fakes).
 //
 // Dependency inversion through React context: a context provider is like
-// registering a service in Angular DI or an IServiceCollection; any component
+// registering a service in an IServiceCollection; any component
 // below it can inject the service with its hook (useSwapiClient(),
 // useFavorites(), useTelemetry()...). Components depend on the contracts
 // (SwapiClient, FavoritesStore, Telemetry), never on fetch, localStorage or a

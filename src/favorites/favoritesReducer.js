@@ -3,7 +3,7 @@
 // reuses the schema to validate what it reads back. Depends only on zod.
 //
 // A reducer is a pure function (state, action) => nextState, the same idea as
-// an NgRx/Redux reducer. Being pure, every change is easy to test and replay.
+// a Redux reducer. Being pure, every change is easy to test and replay.
 import { z } from 'zod'
 import { config } from '@/config'
 

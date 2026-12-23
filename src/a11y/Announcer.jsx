@@ -15,8 +15,8 @@ const AnnouncerContext = createContext(() => {})
 
 /**
  * Owns the single live region for the app and shares a setter for its text.
- * Context provider: like registering a service in Angular DI or an
- * IServiceCollection; anything below can get it with useAnnounce().
+ * Context provider: like registering a service in an IServiceCollection;
+ * anything below can get it with useAnnounce().
  * @param {{ children: import('react').ReactNode }} props
  */
 export function AnnouncerProvider({ children }) {

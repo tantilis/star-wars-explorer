@@ -55,7 +55,7 @@ export function RelatedList({ label, kind, items, onSelect }) {
 
   return (
     <ul ref={listRef} aria-label={label} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {/* key: the record's URL, React's identity for the item (Angular's trackBy). */}
+      {/* key: the record's URL, React's identity for the item. */}
       {items.map((item) => (
         <li key={item.url}>
           {/* Nested ternaries choose the item's state: loaded (button or link),

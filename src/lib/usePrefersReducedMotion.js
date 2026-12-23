@@ -24,7 +24,7 @@ function subscribe(onChange) {
  */
 export function usePrefersReducedMotion() {
   // useSyncExternalStore subscribes a component to a value owned outside React
-  // (here the browser) and re-renders it whenever that value changes, like
-  // binding to an observable in Angular.
+  // (here the browser's reduce-motion setting) and re-renders it whenever that
+  // value changes.
   return useSyncExternalStore(subscribe, () => window.matchMedia(QUERY).matches)
 }

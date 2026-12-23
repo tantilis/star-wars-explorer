@@ -14,7 +14,7 @@ import { useSyncExternalStore } from 'react'
  */
 export function useOnlineStatus() {
   // useSyncExternalStore: subscribe React to a value that lives outside React
-  // (like binding to an event source in Angular with an Observable).
+  // and re-render the component whenever that value changes.
   return useSyncExternalStore(
     (onChange) => onlineManager.subscribe(onChange),
     () => onlineManager.isOnline(),

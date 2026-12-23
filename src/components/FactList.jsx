@@ -12,7 +12,7 @@
 export function FactList({ facts }) {
   return (
     <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-      {/* key: React's identity for each item across renders (Angular's trackBy). */}
+      {/* key: React's identity for each item across renders. */}
       {facts.map((fact) => (
         <div key={fact.label} className="border-b border-border/70 pb-2">
           <dt className="text-sm text-muted-foreground">{fact.label}</dt>

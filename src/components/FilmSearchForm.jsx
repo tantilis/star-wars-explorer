@@ -44,7 +44,6 @@ export function FilmSearchForm({ initial, currentYear, onSubmit, onReset }) {
   // useForm keeps the field values in the DOM inputs themselves (uncontrolled,
   // unlike a "controlled" input whose value lives in React state), so typing
   // doesn't re-render the component; it reads them on submit.
-  // Close to an Angular reactive FormGroup with validators.
   const {
     register,
     handleSubmit,
@@ -109,7 +108,7 @@ export function FilmSearchForm({ initial, currentYear, onSubmit, onReset }) {
           </p>
           <ul className="mt-1 list-disc pl-5">
             {/* key: React's identity for each list item, used to match items
-                between renders (like trackBy in Angular's *ngFor). */}
+                between renders. */}
             {problems.map((p) => (
               <li key={p.name}>
                 {/* The href keeps it a real link, but following the #fragment

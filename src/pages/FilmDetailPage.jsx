@@ -28,7 +28,7 @@ import { useRetryWithFocus } from './useRetryWithFocus'
  * An invalid id ("abc", "0") shows Not Found without making a request.
  */
 export function FilmDetailPage() {
-  // useParams reads the route parameters, like ActivatedRoute.snapshot.params.
+  // useParams reads the route parameters.
   const { id } = useParams()
   if (!isValidId(id)) return <NotFoundPage />
   // `key` forces a remount. Going from /films/1 to /films/2 keeps the same
@@ -56,7 +56,7 @@ function FilmDetail({ id }) {
   const openTab = (kind) =>
     setSearchParams({ tab: kind }, { replace: true, state: { keepFocus: true } })
   // useState: a value React keeps between renders; calling the setter re-renders
-  // the component (like a field whose change triggers Angular's change detection).
+  // the component.
   // The selected character outlives the sheet's close animation, so the sheet
   // never flashes back to "Loading character" while it slides away.
   const [selected, setSelected] = useState(null)

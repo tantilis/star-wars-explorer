@@ -14,7 +14,7 @@ import { PageViewTracker } from '@/telemetry/PageViewTracker'
 import { ErrorBoundary } from './ErrorBoundary'
 
 /**
- * The URL-to-page table, like Angular's Routes array. React Router picks the
+ * The URL-to-page table. React Router picks the
  * most specific match, so "/films/:id" and "/favorites" win over "/:kind/:id"
  * regardless of order.
  */

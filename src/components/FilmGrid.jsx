@@ -13,7 +13,7 @@ export function FilmGrid({ films }) {
   return (
     <ul aria-label="Films" className="grid gap-4 md:grid-cols-2">
       {/* key: a stable, unique id per item (the SWAPI URL) so React can match
-          cards between renders when the order changes (Angular's trackBy). */}
+          cards between renders when the order changes. */}
       {films.map((film) => (
         <FilmCard key={film.url} film={film} />
       ))}

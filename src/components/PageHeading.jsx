@@ -38,7 +38,7 @@ export function PageHeading({
   focusRequest = 0,
 }) {
   // useRef: a mutable box that survives re-renders without causing one; passed
-  // as ref={...} it holds the DOM element (like Angular's @ViewChild).
+  // as ref={...} it holds the DOM element.
   const ownRef = useRef(null)
   // Use the page's ref if it gave one, so both can focus the same element.
   const ref = headingRef ?? ownRef

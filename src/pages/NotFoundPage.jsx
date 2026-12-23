@@ -20,7 +20,7 @@ export function NotFoundPage() {
         exist.
       </p>
       <p>
-        {/* <Link> navigates inside the app (no full page reload), like Angular's routerLink. */}
+        {/* <Link> navigates inside the app (no full page reload). */}
         <Link
           to="/"
           className="inline-flex min-h-11 items-center rounded-md bg-gold px-5 font-bold text-primary-foreground"
