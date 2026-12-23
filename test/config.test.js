@@ -3,7 +3,7 @@
 // It loads vite.config.js and reads package.json and .nvmrc from the project
 // root (Vitest's working directory; plain paths, because in jsdom the global
 // URL class is jsdom's, which Node's fs does not accept).
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import viteConfig from '../vite.config.js'
 
@@ -190,5 +190,21 @@ describe('type checking', () => {
 
   it.each(['.github/workflows/ci.yml', 'azure-pipelines.yml'])('runs in %s', (file) => {
     expect(readFileSync(file, 'utf8')).toMatch(/npm run typecheck/)
+  })
+})
+
+// Supply chain: every GitHub Action is pinned to a full commit SHA (immutable),
+// with the version it corresponds to in a comment; see the comment in ci.yml.
+describe('GitHub Actions pinning', () => {
+  const uses = readdirSync('.github/workflows')
+    .flatMap((file) => readFileSync(`.github/workflows/${file}`, 'utf8').split('\n'))
+    .filter((line) => /^\s*(- )?uses:/.test(line))
+
+  it('finds the workflow steps', () => {
+    expect(uses.length).toBeGreaterThan(0)
+  })
+
+  it.each(uses)('pins %s to a commit SHA', (line) => {
+    expect(line).toMatch(/uses: [\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/)
   })
 })
