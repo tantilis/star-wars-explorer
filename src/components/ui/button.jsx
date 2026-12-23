@@ -1,4 +1,5 @@
-// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 import * as React from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from 'cn'
@@ -41,6 +42,7 @@ const buttonVariants = cva(
   },
 )
 
+/** @param {React.ComponentProps<'button'> & import('class-variance-authority').VariantProps<typeof buttonVariants> & { asChild?: boolean }} props */
 function Button({ className, variant = 'default', size = 'default', asChild = false, ...props }) {
   const Comp = asChild ? Slot.Root : 'button'
 

@@ -35,7 +35,7 @@ describe('App root error boundary', () => {
     render(<App telemetry={telemetry} />)
     const reported = telemetry.calls.filter((call) => call.type === 'exception')
     expect(reported).toHaveLength(1)
-    expect(reported[0].args[0].message).toBe('layout failed')
+    expect(reported[0].args[0]).toMatchObject({ message: 'layout failed' })
     expect(reported[0].args[1]).toEqual({ source: 'render' })
   })
 

@@ -64,7 +64,7 @@ describe('CharacterSheet', () => {
     const dialog = screen.getByRole('dialog')
     for (let i = 0; i < 8; i++) {
       await userEvent.tab()
-      expect(dialog).toContainElement(document.activeElement)
+      expect(document.activeElement.closest('[role="dialog"]')).toBe(dialog)
     }
   })
 

@@ -20,7 +20,7 @@ export class FakeSwapiClient {
   /** Keys ("films" or "people/1") that should fail, with the error to throw. */
   failures = new Map()
 
-  /** @returns {Promise<object[]>} all films, or the configured failure */
+  /** @returns {Promise<import('@/domain/types').Film[]>} all films, or the configured failure */
   async getFilms() {
     this.calls.push('films')
     const failure = this.failures.get('films')
@@ -29,9 +29,10 @@ export class FakeSwapiClient {
   }
 
   /**
-   * @param {string} kind e.g. "people"
+   * @template {import('@/domain/types').ResourceKind} K
+   * @param {K} kind e.g. "people"
    * @param {string} id e.g. "1"
-   * @returns {Promise<object>} the fixture record, the configured failure, or a 404 ApiError
+   * @returns {Promise<import('@/domain/types').RecordsByKind[K]>} the fixture record, the configured failure, or a 404 ApiError
    */
   async getResource(kind, id) {
     const key = `${kind}/${id}`

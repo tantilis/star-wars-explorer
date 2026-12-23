@@ -52,9 +52,10 @@ export const favoriteSchema = z
  * Immutability matters because React compares old and new state by reference:
  * a mutated array is the same object, so React would skip the re-render and
  * the save. Hence the spread ([...state, x]) and filter, which build new arrays.
- * @param {Favorite[]} state the current favorites, in the order they were added
+ * @param {readonly Favorite[]} state the current favorites, in the order they were added; readonly:
+ *   the reducer never changes it
  * @param {FavoritesAction} action
- * @returns {Favorite[]} the next favorites (the same array when nothing changed)
+ * @returns {readonly Favorite[]} the next favorites (the same array when nothing changed)
  */
 export function favoritesReducer(state, action) {
   switch (action.type) {

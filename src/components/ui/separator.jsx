@@ -1,10 +1,12 @@
-// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 'use client'
 
 import * as React from 'react'
 import { cn } from 'cn'
 import { Separator as SeparatorPrimitive } from 'radix-ui'
 
+/** @param {React.ComponentProps<typeof SeparatorPrimitive.Root>} props */
 function Separator({ className, orientation = 'horizontal', decorative = true, ...props }) {
   return (
     <SeparatorPrimitive.Root

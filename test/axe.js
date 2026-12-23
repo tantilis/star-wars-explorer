@@ -8,6 +8,7 @@ import axe from 'axe-core'
 // axe-core allows one run at a time per document ("Axe is already running").
 // A slow run left over from a timed-out test would make every later call
 // fail, so calls are queued: each starts after the previous one settles.
+/** @type {Promise<unknown>} */
 let queue = Promise.resolve()
 
 /**

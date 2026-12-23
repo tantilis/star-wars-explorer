@@ -24,9 +24,11 @@ function layoutShift(page) {
     () =>
       new Promise((resolve) => {
         new PerformanceObserver((list) => {
+          // Cast: a 'layout-shift' observer only receives LayoutShift entries,
+          // a type the DOM types don't have (declared in e2e/browser-globals.d.ts).
+          const shifts = /** @type {LayoutShift[]} */ (list.getEntries())
           resolve(
-            list
-              .getEntries()
+            shifts
               .filter((entry) => !entry.hadRecentInput)
               .reduce((sum, entry) => sum + entry.value, 0),
           )
@@ -38,9 +40,10 @@ function layoutShift(page) {
 
 test('the heading and body fonts are preloaded', async ({ page }) => {
   await page.goto('/')
-  const preloads = await page
-    .locator('link[rel="preload"][as="font"]')
-    .evaluateAll((links) => links.map((l) => ({ href: l.href, crossOrigin: l.crossOrigin })))
+  const preloads = await page.locator('link[rel="preload"][as="font"]').evaluateAll(
+    /** @param {HTMLLinkElement[]} links */
+    (links) => links.map((l) => ({ href: l.href, crossOrigin: l.crossOrigin })),
+  )
   const names = preloads.map(({ href }) =>
     href
       .split('/')

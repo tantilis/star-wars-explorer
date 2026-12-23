@@ -5,9 +5,9 @@
 
 /**
  * Creates a recording Telemetry.
- * @returns {{ calls: { type: string, args: unknown[] }[], of: (type: string) => unknown[][] }
- *   & Record<'trackPageView' | 'trackEvent' | 'trackException' | 'trackMetric', Function>}
- *   the four tracking methods, every call in order, and of() to filter by type
+ * @returns {import('@/telemetry/createTelemetry').Telemetry
+ *   & { calls: { type: string, args: unknown[] }[], of: (type: string) => unknown[][] }}
+ *   the Telemetry methods, every call in order, and of() to filter by type
  */
 export function createFakeTelemetry() {
   const calls = []
@@ -17,6 +17,7 @@ export function createFakeTelemetry() {
     (...args) =>
       calls.push({ type, args })
   return {
+    name: 'fake',
     calls,
     trackPageView: record('pageView'),
     trackEvent: record('event'),

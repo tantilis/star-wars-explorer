@@ -10,6 +10,7 @@ import { createContext, use, useState } from 'react'
 
 // The default value is a no-op, so a component rendered without the provider
 // (e.g. in an isolated component test) can still call announce() safely.
+/** @type {import('react').Context<(message: string) => void>} */
 const AnnouncerContext = createContext(() => {})
 
 /**

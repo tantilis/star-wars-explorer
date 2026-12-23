@@ -1,7 +1,9 @@
-// Generated shadcn/ui primitive (Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 import * as React from 'react'
 import { cn } from 'cn'
 
+/** @param {React.ComponentProps<'input'>} props */
 function Input({ className, type, ...props }) {
   return (
     <input

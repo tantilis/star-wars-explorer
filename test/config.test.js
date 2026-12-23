@@ -171,3 +171,24 @@ describe('JavaScript size budget', () => {
     expect(readFileSync(file, 'utf8')).toMatch(/npm run size/)
   })
 })
+
+// Type checking: TypeScript checks the JavaScript and its JSDoc (no TypeScript
+// source); a type error fails the test run and both pipelines.
+describe('type checking', () => {
+  // jsconfig.json allows comments; drop whole-line ones before parsing.
+  const jsconfig = JSON.parse(readFileSync('jsconfig.json', 'utf8').replace(/^\s*\/\/.*$/gm, ''))
+
+  it('checks the JavaScript in src, test and e2e, at normal strictness', () => {
+    expect(jsconfig.compilerOptions).toMatchObject({ checkJs: true, strict: false, noEmit: true })
+    expect(jsconfig.include).toEqual(['src', 'test', 'e2e'])
+  })
+
+  it('has an npm script, which the CI test run starts with', () => {
+    expect(pkg.scripts.typecheck).toBe('tsc -p jsconfig.json')
+    expect(pkg.scripts['test:ci']).toMatch(/^npm run typecheck && /)
+  })
+
+  it.each(['.github/workflows/ci.yml', 'azure-pipelines.yml'])('runs in %s', (file) => {
+    expect(readFileSync(file, 'utf8')).toMatch(/npm run typecheck/)
+  })
+})

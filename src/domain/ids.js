@@ -36,8 +36,10 @@ export function kindFromUrl(url) {
 /**
  * Type guard: narrows an arbitrary string (e.g. a route param) to a ResourceKind.
  * @param {string} value
- * @returns {boolean} true if it is one of the six SWAPI kinds
+ * @returns {value is import('./types').ResourceKind} true if it is one of the six SWAPI kinds
  */
 export function isResourceKind(value) {
-  return RESOURCE_KINDS.includes(value)
+  // some() rather than includes(): includes() on a ResourceKind[] only accepts
+  // values already known to be kinds, which is what this function checks.
+  return RESOURCE_KINDS.some((kind) => kind === value)
 }

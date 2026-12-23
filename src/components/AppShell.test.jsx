@@ -8,6 +8,7 @@ import { axeViolations } from '../../test/axe'
 import { renderUi } from '../../test/renderUi'
 import { AppShell } from './AppShell'
 
+/** @type {import('@/favorites/favoritesReducer').Favorite} */
 const hope = { url: 'https://swapi.info/api/films/1', kind: 'films', name: 'A New Hope' }
 
 // Landmarks, skip link, navigation state and the external data credit.

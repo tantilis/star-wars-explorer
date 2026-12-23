@@ -25,7 +25,8 @@ afterAll(() => rmSync(site, { recursive: true, force: true }))
 function freePort() {
   return new Promise((resolve) => {
     const server = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = server.address()
+      // Cast: a TCP server's address() is an AddressInfo (a string only for pipes).
+      const { port } = /** @type {import('node:net').AddressInfo} */ (server.address())
       server.close(() => resolve(String(port)))
     })
   })

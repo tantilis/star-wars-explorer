@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { createLocalStorageFavoritesStore, createMemoryFavoritesStore } from './favoritesStore'
 
+/** @type {import('@/favorites/favoritesReducer').Favorite} */
 const hope = { url: 'https://swapi.info/api/films/1', kind: 'films', name: 'A New Hope' }
 
 // Pins down round-tripping and the fall back to [] for missing, corrupt, tampered or blocked storage.

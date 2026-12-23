@@ -28,7 +28,7 @@ describe('Telemetry', () => {
     renderWithProviders(null, { telemetry })
     await screen.findByRole('alert')
     const [[error, props]] = telemetry.of('exception')
-    expect(error.name).toBe('ApiError')
+    expect(error).toMatchObject({ name: 'ApiError' })
     expect(props).toEqual({ source: 'api', kind: 'http', status: 500, url: swapiUrl('/films') })
   })
 
@@ -36,6 +36,7 @@ describe('Telemetry', () => {
     // React logs caught render errors to the console; silence that expected noise.
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const telemetry = createFakeTelemetry()
+    /** A component that always fails to render. @returns {import('react').ReactNode} */
     function Boom() {
       throw new Error('boom')
     }

@@ -1,8 +1,10 @@
-// Generated shadcn/ui primitive (Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 import * as React from 'react'
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
 
+/** @param {Omit<React.ComponentProps<'select'>, 'size'> & { size?: 'default' | 'sm' }} props */
 function NativeSelect({ className, size = 'default', ...props }) {
   return (
     <div
@@ -28,6 +30,7 @@ function NativeSelect({ className, size = 'default', ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'option'>} props */
 function NativeSelectOption({ className, ...props }) {
   return (
     <option
@@ -38,6 +41,7 @@ function NativeSelectOption({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'optgroup'>} props */
 function NativeSelectOptGroup({ className, ...props }) {
   return (
     <optgroup

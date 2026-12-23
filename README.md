@@ -29,6 +29,7 @@ npm run dev          # http://localhost:5173
 | `npm run e2e:live`                  | Playwright smoke tests against the real swapi.info                                                                                            |
 | `npm run lighthouse`                | Lighthouse CI; fails if accessibility is below 100 or layout shift above 0.1, warns on speed (see Performance targets)                        |
 | `npm run size`                      | After a build: fails if the initial JavaScript is over its gzip budget                                                                        |
+| `npm run typecheck`                 | Type-checks the JavaScript against its JSDoc types (TypeScript as checker only)                                                               |
 | `npm run lint`                      | oxlint (React hooks rules, no `dangerouslySetInnerHTML`, …)                                                                                   |
 | `npm run build` / `npm run preview` | Production build and a local server for it                                                                                                    |
 
@@ -54,7 +55,8 @@ Actions instead: their browsers need system packages the sandbox doesn't have. S
 
 Vite 8 · React 19 (JavaScript, JSX) · React Router 8 · TanStack Query 5 · Tailwind CSS 4 +
 shadcn/ui (Radix) · zod · react-hook-form · lucide icons · Vitest 5 + Testing Library + MSW 3 ·
-Playwright + axe-core · Lighthouse CI · GitHub Actions (and an Azure DevOps pipeline).
+Playwright + axe-core · Lighthouse CI · TypeScript (type checking only) · GitHub Actions (and an
+Azure DevOps pipeline).
 
 ## Architecture
 
@@ -125,7 +127,7 @@ Written test-first. Four layers, all run in CI:
 
 | Layer       | Tool                           | Tests                                                          | What it covers                                                                                                                                                                                                                                                                  |
 | ----------- | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | Vitest                         | 231                                                            | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests, config and tooling      |
+| Unit        | Vitest                         | 235                                                            | domain (ids, formatters, sorting, search rules, schemas), API client (success, 404, 5xx, network, timeout, abort, invalid JSON, schema mismatch, allowlist), registry, hooks (with a fake client), favorites reducer/stores, telemetry, contract tests, config and tooling      |
 | UI          | Vitest + Testing Library       | 35                                                             | every component in isolation: states, keyboard use, focus return, accessible names, and an axe check                                                                                                                                                                            |
 | Integration | Vitest + Testing Library + MSW | 56                                                             | whole pages wired to the real client with the network mocked: list → film → bio → profile, search and URL round-trip, deep links, not-found routes, API errors and retry, partial failures, stale-data guard, favorites across a reload, live updates without reload, telemetry |
 | End-to-end  | Playwright                     | 82 per mocked project (six projects, run counts below), 2 live | the built app in Chromium, Firefox and WebKit: journeys, errors, accessibility scans, keyboard-only use, breakpoint matrix, live resize and rotation, live updates, reflow/zoom/text spacing, reduced motion, CSP                                                               |
@@ -140,6 +142,21 @@ Coverage is about 98 % of lines, 97 % of statements, 95 % of branches and 95 % o
 lines or statements, 90 % of branches or 93 % of functions (`coverage.thresholds` in
 `vite.config.js`). Queries in the tests use roles and labels
 (`getByRole`, `getByLabelText`), which doubles as an accessibility check.
+
+**Type checking** (`npm run typecheck`, also the first step of `npm run test:ci` and its own
+step in both pipelines): the code is JavaScript, and TypeScript only checks it, against the JSDoc
+types (`jsconfig.json`, `checkJs`, nothing emitted). It covers `src`, `test` and `e2e`: props of
+every component (including the shadcn/ui ones), the SwapiClient contract, per-kind record types
+derived from the zod schemas (`RecordsByKind`, so a film has a `title`), favorites, telemetry and
+the test doubles, which must match the interfaces they stand in for. A type error fails CI. Two
+small declaration files hold what JSDoc can't express: the query error type
+(`src/react-query.d.ts`) and the markers the e2e specs set on `window` (`e2e/browser-globals.d.ts`).
+
+It runs at TypeScript's normal strictness, not `strict`. Strict mode adds null checks and bans
+implicit `any`, which in JavaScript means a JSDoc annotation on every callback parameter and a
+type on every `useRef(null)` and `useState(null)`: TypeScript code written in comments. A one-off
+run with null checks over the app code found nine reports, all of that kind (none a real bug), so
+the extra annotations would cost more than they catch here.
 
 ## Accessibility
 
@@ -411,7 +428,7 @@ which varies from run to run; they show in the Lighthouse step's output and repo
 ## CI/CD
 
 - **GitHub Actions** (`.github/workflows/ci.yml`, the running CI): install with `npm ci`, lint,
-  formatting check, `npm audit`, unit/UI/integration tests with coverage, build, Playwright
+  type check, formatting check, `npm audit`, unit/UI/integration tests with coverage, build, Playwright
   (mocked API: Chromium desktop, tablet and phone, Firefox, WebKit and mobile Safari), the
   JavaScript size budget, the Lighthouse gates (accessibility and layout shift fail the build, speed
   warns), then the live-API smoke tests (non-blocking). Reports are uploaded as artifacts.
@@ -430,7 +447,7 @@ which varies from run to run; they show in the Lighthouse step's output and repo
 3. **Test-driven, task by task:** most behaviour started as a failing test, then the code to pass
    it, then a commit (some tests, such as parts of the layout matrix, were added after the code); real-browser checks with screenshots at desktop and mobile
    widths after the UI was in place.
-4. **CI enforces it:** lint, dependency audit, unit/UI/integration tests, the build, Playwright
+4. **CI enforces it:** lint, type check, dependency audit, unit/UI/integration tests, the build, Playwright
    (including the accessibility specs), the size budget and the Lighthouse gates run on every push.
 
 The app was built with AI-assisted development, as the brief encouraged, working from the

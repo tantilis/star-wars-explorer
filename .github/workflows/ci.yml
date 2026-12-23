@@ -42,6 +42,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # TypeScript checks the JavaScript against its JSDoc types (jsconfig.json);
+      # any type error fails the build.
+      - name: Type check
+        run: npm run typecheck
+
       - name: Check formatting
         run: npx prettier --check .
 

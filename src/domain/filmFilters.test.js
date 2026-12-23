@@ -62,6 +62,7 @@ describe('film filters schema', () => {
 // Filters survive a round trip through the URL, and a hand-edited URL never breaks the page.
 describe('URL query string', () => {
   it('round-trips filters', () => {
+    /** @type {import('./filmFilters').FilmFilters} */
     const filters = { q: 'hope', from: '1977', to: '1983', sort: 'release' }
     const params = filtersToSearchParams(filters)
     expect(params.toString()).toBe('q=hope&from=1977&to=1983&sort=release')

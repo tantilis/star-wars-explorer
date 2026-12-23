@@ -1,4 +1,5 @@
-// Generated shadcn/ui primitive (Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 import * as React from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from 'cn'
@@ -19,6 +20,7 @@ const alertVariants = cva(
   },
 )
 
+/** @param {React.ComponentProps<'div'> & import('class-variance-authority').VariantProps<typeof alertVariants>} props */
 function Alert({ className, variant, ...props }) {
   return (
     <div
@@ -30,6 +32,7 @@ function Alert({ className, variant, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function AlertTitle({ className, ...props }) {
   return (
     <div
@@ -43,6 +46,7 @@ function AlertTitle({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function AlertDescription({ className, ...props }) {
   return (
     <div
@@ -56,6 +60,7 @@ function AlertDescription({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function AlertAction({ className, ...props }) {
   return (
     <div data-slot="alert-action" className={cn('absolute top-2 right-2', className)} {...props} />

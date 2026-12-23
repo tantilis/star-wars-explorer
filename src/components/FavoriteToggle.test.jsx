@@ -9,6 +9,7 @@ import { axeViolations } from '../../test/axe'
 import { renderUi } from '../../test/renderUi'
 import { FavoriteToggle } from './FavoriteToggle'
 
+/** @type {import('@/favorites/favoritesReducer').Favorite} */
 const hope = { url: 'https://swapi.info/api/films/1', kind: 'films', name: 'A New Hope' }
 
 // The star is a toggle button that adds/removes the favorite, by mouse and keyboard.

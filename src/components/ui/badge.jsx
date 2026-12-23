@@ -1,4 +1,5 @@
-// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 import * as React from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from 'cn'
@@ -24,6 +25,7 @@ const badgeVariants = cva(
   },
 )
 
+/** @param {React.ComponentProps<'span'> & import('class-variance-authority').VariantProps<typeof badgeVariants> & { asChild?: boolean }} props */
 function Badge({ className, variant = 'default', asChild = false, ...props }) {
   const Comp = asChild ? Slot.Root : 'span'
 

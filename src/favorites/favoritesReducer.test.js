@@ -3,7 +3,9 @@
 import { describe, expect, it } from 'vitest'
 import { favoritesReducer } from './favoritesReducer'
 
+/** @type {import('@/favorites/favoritesReducer').Favorite} */
 const hope = { url: 'https://swapi.info/api/films/1', kind: 'films', name: 'A New Hope' }
+/** @type {import('@/favorites/favoritesReducer').Favorite} */
 const luke = {
   url: 'https://swapi.info/api/people/1',
   kind: 'people',
@@ -31,6 +33,7 @@ describe('favoritesReducer', () => {
 
   it('returns the same state for an action it does not know', () => {
     const state = [hope]
+    // @ts-expect-error deliberately not a valid action: tests the run-time fallback for one
     expect(favoritesReducer(state, { type: 'unknown' })).toBe(state)
   })
 

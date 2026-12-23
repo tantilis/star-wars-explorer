@@ -1,8 +1,10 @@
-// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 import * as React from 'react'
 import { cn } from 'cn'
 import { Label as LabelPrimitive } from 'radix-ui'
 
+/** @param {React.ComponentProps<typeof LabelPrimitive.Root>} props */
 function Label({ className, ...props }) {
   return (
     <LabelPrimitive.Root

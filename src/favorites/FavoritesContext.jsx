@@ -9,7 +9,7 @@ import { favoritesReducer } from './favoritesReducer'
 /**
  * What useFavorites() returns.
  * @typedef {object} FavoritesApi
- * @property {import('./favoritesReducer').Favorite[]} favorites in the order they were added
+ * @property {readonly import('./favoritesReducer').Favorite[]} favorites in the order they were added
  * @property {(url: string) => boolean} isFavorite whether a record (by its SWAPI URL) is starred
  * @property {(favorite: import('./favoritesReducer').Favorite) => void} toggle add if missing, remove if present
  * @property {(url: string) => void} remove remove one favorite by URL

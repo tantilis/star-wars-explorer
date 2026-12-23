@@ -17,8 +17,13 @@ function preferReducedMotion(reduce) {
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
     matches: reduce && query.includes('prefers-reduced-motion'),
     media: query,
+    onchange: null,
     addEventListener: () => {},
     removeEventListener: () => {},
+    // The deprecated listener API and dispatchEvent complete the MediaQueryList shape.
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
   }))
 }
 

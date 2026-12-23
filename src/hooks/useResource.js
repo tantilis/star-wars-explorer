@@ -8,8 +8,9 @@ import { idFromUrl } from '@/domain/ids'
 import { queryKeys } from './queryKeys'
 
 /**
+ * @template T the record type, e.g. Film for useResource('films', id)
  * @typedef {object} ResourceResult
- * @property {import('@/domain/types').SwapiResource | undefined} data undefined until loaded
+ * @property {T | undefined} data undefined until loaded
  * @property {boolean} isLoading
  * @property {boolean} isRetrying true while an automatic retry is under way
  * @property {import('@/api/errors').ApiError | null} error
@@ -22,9 +23,10 @@ import { queryKeys } from './queryKeys'
  * link is shown at once. A film already in the films list (useFilms) is taken
  * from that list instead of being requested again. Unknown ids reject with a
  * not-found ApiError.
- * @param {import('@/domain/types').ResourceKind} kind
+ * @template {import('@/domain/types').ResourceKind} K
+ * @param {K} kind
  * @param {string | undefined} id
- * @returns {ResourceResult}
+ * @returns {ResourceResult<import('@/domain/types').RecordsByKind[K]>}
  */
 export function useResource(kind, id) {
   const client = useSwapiClient()
@@ -39,7 +41,13 @@ export function useResource(kind, id) {
     // refetched; initialDataUpdatedAt dates it from when the list arrived.
     initialData: () =>
       kind === 'films'
-        ? queryClient.getQueryData(queryKeys.films())?.find((film) => idFromUrl(film.url) === id)
+        ? // The cast is the JavaScript spelling of getQueryData<Film[]>: the
+          // cache can't know an entry's type, and useFilms stores films here.
+          // Written as K's record type: here kind is 'films', so K's record is
+          // Film, but TypeScript doesn't carry a value check over to K.
+          /** @type {import('@/domain/types').RecordsByKind[K][] | undefined} */ (
+            queryClient.getQueryData(queryKeys.films())
+          )?.find((film) => idFromUrl(film.url) === id)
         : undefined,
     initialDataUpdatedAt: () => queryClient.getQueryState(queryKeys.films())?.dataUpdatedAt,
     queryFn: ({ signal }) => client.getResource(kind, id ?? '', signal),

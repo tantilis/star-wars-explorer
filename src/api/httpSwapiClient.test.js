@@ -39,7 +39,7 @@ describe('createHttpSwapiClient', () => {
 
   it('gets a record by its SWAPI URL', async () => {
     const planet = await client.getByUrl('https://swapi.info/api/planets/1')
-    expect(planet.name).toBe('Tatooine')
+    expect(planet).toMatchObject({ name: 'Tatooine' })
   })
 
   it('maps a 404 to a non-retryable not-found error', async () => {

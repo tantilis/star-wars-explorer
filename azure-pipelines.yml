@@ -45,6 +45,11 @@ steps:
   - script: npm run lint
     displayName: Lint
 
+  # TypeScript checks the JavaScript against its JSDoc types (jsconfig.json);
+  # any type error fails the build.
+  - script: npm run typecheck
+    displayName: Type check
+
   - script: npx prettier --check .
     displayName: Check formatting
 

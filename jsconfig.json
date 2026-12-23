@@ -1,9 +1,22 @@
 {
+  // Type checking (npm run typecheck): TypeScript reads the JavaScript and its
+  // JSDoc types and reports errors; it emits nothing, the code stays JavaScript.
+  // The same file gives editors the @/ alias and JSX settings.
   "compilerOptions": {
-    "baseUrl": ".",
-    "paths": { "@/*": ["./src/*"] },
+    "checkJs": true,
+    // Normal strictness, not "strict": see the README, Testing.
+    "strict": false,
+    "noEmit": true,
     "jsx": "react-jsx",
-    "checkJs": false
+    "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": { "@/*": ["./src/*"] },
+    // Global types: import.meta.env and asset imports (Vite), and the
+    // Testing Library matchers on Vitest's expect (toBeInTheDocument, ...).
+    "types": ["vite/client", "@testing-library/jest-dom/vitest"],
+    // Don't check the libraries' own .d.ts files, only how this code uses them.
+    "skipLibCheck": true
   },
   "include": ["src", "test", "e2e"]
 }

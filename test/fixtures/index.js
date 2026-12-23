@@ -6,7 +6,11 @@
 
 import filmsJson from './films.json'
 
-/** All six films, as GET /films returns them. */
+/**
+ * All six films, as GET /films returns them. Typed as Film[], so the checker
+ * also confirms the captured JSON has the shape the app expects.
+ * @type {import('@/domain/types').Film[]}
+ */
 export const films = filmsJson
 
 // Vite's import.meta.glob loads every matching file at build time; eager means
@@ -15,11 +19,17 @@ const records = import.meta.glob('./*-*.json', { eager: true, import: 'default' 
 
 /**
  * The fixture for one record, or undefined if we didn't capture it.
- * @param {string} kind e.g. "people"
+ * @template {import('@/domain/types').ResourceKind} K
+ * @param {K} kind e.g. "people"
  * @param {string} id e.g. "1"
- * @returns {object | undefined}
+ * @returns {import('@/domain/types').RecordsByKind[K] | undefined} e.g. a Person for "people"
  */
 export function fixture(kind, id) {
-  if (kind === 'films') return films.find((f) => f.url.endsWith(`/films/${id}`))
-  return records[`./${kind}-${id}.json`]
+  const record =
+    kind === 'films'
+      ? films.find((f) => f.url.endsWith(`/films/${id}`))
+      : records[`./${kind}-${id}.json`]
+  // Cast: the file name gives the kind (people-1.json holds a person), which
+  // the checker can't see; import.meta.glob types every file as unknown.
+  return /** @type {import('@/domain/types').RecordsByKind[K] | undefined} */ (record)
 }

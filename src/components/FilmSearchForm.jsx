@@ -20,6 +20,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { createFilmFiltersSchema, defaultFilmFilters } from '@/domain/filmFilters'
 
 /** Field order: the error summary lists problems in the order the fields appear. */
+/** @type {Array<'q' | 'from' | 'to' | 'sort'>} */
 const FIELDS = ['q', 'from', 'to', 'sort']
 // Stable ids: the label's htmlFor, the summary's #links and aria-describedby
 // all point at these.

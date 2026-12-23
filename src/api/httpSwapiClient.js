@@ -68,7 +68,7 @@ export function createHttpSwapiClient({
   timeoutMs = config.requestTimeoutMs,
   // Look up the global fetch at call time rather than capturing it now, so a
   // test that patches fetch (MSW) after this module loads is still used.
-  fetchFn = (...args) => fetch(...args),
+  fetchFn = (input, init) => fetch(input, init),
 } = {}) {
   // Refuse to build a client that would send requests in clear text.
   if (!baseUrl.startsWith('https://')) {

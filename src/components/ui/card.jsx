@@ -1,7 +1,9 @@
-// Generated shadcn/ui primitive (Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 import * as React from 'react'
 import { cn } from 'cn'
 
+/** @param {React.ComponentProps<'div'> & { size?: 'default' | 'sm' }} props */
 function Card({ className, size = 'default', ...props }) {
   return (
     <div
@@ -16,6 +18,7 @@ function Card({ className, size = 'default', ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function CardHeader({ className, ...props }) {
   return (
     <div
@@ -29,6 +32,7 @@ function CardHeader({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function CardTitle({ className, ...props }) {
   return (
     <div
@@ -42,6 +46,7 @@ function CardTitle({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function CardDescription({ className, ...props }) {
   return (
     <div
@@ -52,6 +57,7 @@ function CardDescription({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function CardAction({ className, ...props }) {
   return (
     <div
@@ -62,12 +68,14 @@ function CardAction({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function CardContent({ className, ...props }) {
   return (
     <div data-slot="card-content" className={cn('px-(--card-spacing)', className)} {...props} />
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function CardFooter({ className, ...props }) {
   return (
     <div

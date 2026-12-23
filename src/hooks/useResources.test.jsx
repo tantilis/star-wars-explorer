@@ -21,7 +21,10 @@ describe('useResources', () => {
       wrapper: hookWrapper(client),
     })
     await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(result.current.items.map((i) => i.data?.name)).toEqual(['Luke Skywalker', 'C-3PO'])
+    expect(result.current.items.map((i) => i.data)).toMatchObject([
+      { name: 'Luke Skywalker' },
+      { name: 'C-3PO' },
+    ])
     expect(result.current.items.map((i) => i.url)).toEqual([luke, threepio])
   })
 
@@ -34,16 +37,16 @@ describe('useResources', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
     const [first, second, third] = result.current.items
-    expect(first.data?.name).toBe('Luke Skywalker')
+    expect(first.data).toMatchObject({ name: 'Luke Skywalker' })
     expect(second.data).toBeUndefined()
     expect(second.error?.kind).toBe('timeout')
-    expect(third.data?.name).toBe('R2-D2')
+    expect(third.data).toMatchObject({ name: 'R2-D2' })
     expect(first.error).toBeNull()
 
     // Retrying the failed item fetches only that record.
     client.failures.clear()
     act(() => second.retry())
-    await waitFor(() => expect(result.current.items[1].data?.name).toBe('C-3PO'))
+    await waitFor(() => expect(result.current.items[1].data).toMatchObject({ name: 'C-3PO' }))
     expect(client.calls.filter((c) => c === 'people/2')).toHaveLength(2)
     expect(client.calls.filter((c) => c === 'people/1')).toHaveLength(1)
   })

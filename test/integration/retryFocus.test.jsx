@@ -53,7 +53,7 @@ describe('Try again on a page', () => {
 // Inline retry in a related list: focus moves to the item that loaded.
 describe('Retry on one related item', () => {
   it('focus lands on the character that loaded', async () => {
-    server.use(failOnce('/people/2', fixture('people', 2)))
+    server.use(failOnce('/people/2', fixture('people', '2')))
     const { user } = renderWithProviders(null, { route: '/films/1' })
     const retry = await screen.findByRole('button', { name: 'Retry loading character' })
     retry.focus()

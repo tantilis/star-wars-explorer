@@ -18,8 +18,8 @@ const storedFavorites = z.array(favoriteSchema).max(MAX_FAVORITES)
  * localStorage (the app) and memory (tests). Both must be synchronous and must
  * never throw.
  * @typedef {object} FavoritesStore
- * @property {() => import('./favoritesReducer').Favorite[]} load the saved favorites, or [] if none
- * @property {(favorites: import('./favoritesReducer').Favorite[]) => void} save replace what is saved
+ * @property {() => readonly import('./favoritesReducer').Favorite[]} load the saved favorites, or [] if none
+ * @property {(favorites: readonly import('./favoritesReducer').Favorite[]) => void} save replace what is saved
  */
 
 /**
@@ -28,7 +28,8 @@ const storedFavorites = z.array(favoriteSchema).max(MAX_FAVORITES)
  * schema; anything unreadable (corrupt, tampered, storage disabled) falls back
  * to an empty list instead of breaking the app.
  *
- * @param {Storage} storage usually window.localStorage (a parameter so tests can pass a broken one)
+ * @param {Pick<Storage, 'getItem' | 'setItem'>} storage usually window.localStorage (a parameter so
+ *   tests can pass a broken one); only these two methods are used
  * @param {string} [key] the localStorage key
  * @returns {FavoritesStore}
  */
@@ -60,7 +61,7 @@ export function createLocalStorageFavoritesStore(storage, key = 'star-wars-explo
 /**
  * Favorites held in memory only (tests, or when there is no localStorage).
  * Lost when the page closes.
- * @param {import('./favoritesReducer').Favorite[]} [initial] what load() returns until the first save
+ * @param {readonly import('./favoritesReducer').Favorite[]} [initial] what load() returns until the first save
  * @returns {FavoritesStore}
  */
 export function createMemoryFavoritesStore(initial = []) {

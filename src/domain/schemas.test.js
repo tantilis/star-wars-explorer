@@ -5,19 +5,25 @@ import { describe, expect, it } from 'vitest'
 import { films, fixture } from '../../test/fixtures'
 import { filmListSchema, schemas } from './schemas'
 
+/**
+ * One captured record of each kind except films: [kind, id].
+ * @type {Array<[import('./types').ResourceKind, string]>}
+ */
+const capturedRecords = [
+  ['people', '1'],
+  ['planets', '1'],
+  ['starships', '12'],
+  ['vehicles', '14'],
+  ['species', '2'],
+]
+
 // Real SWAPI payloads pass; missing fields, wrong types and unsafe links are rejected.
 describe('SWAPI response schemas', () => {
   it('accept the real films payload', () => {
     expect(filmListSchema.safeParse(films).success).toBe(true)
   })
 
-  it.each([
-    ['people', '1'],
-    ['planets', '1'],
-    ['starships', '12'],
-    ['vehicles', '14'],
-    ['species', '2'],
-  ])('accept a real %s record', (kind, id) => {
+  it.each(capturedRecords)('accept a real %s record', (kind, id) => {
     expect(schemas[kind].safeParse(fixture(kind, id)).success).toBe(true)
   })
 

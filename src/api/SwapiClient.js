@@ -18,8 +18,8 @@
  * @typedef {object} SwapiClient
  * @property {(signal?: AbortSignal) => Promise<import('@/domain/types').Film[]>} getFilms
  *   All films (SWAPI returns the whole list in one response).
- * @property {(kind: import('@/domain/types').ResourceKind, id: string, signal?: AbortSignal) => Promise<import('@/domain/types').SwapiResource>} getResource
- *   One record by kind and id, e.g. getResource("people", "1").
+ * @property {<K extends import('@/domain/types').ResourceKind>(kind: K, id: string, signal?: AbortSignal) => Promise<import('@/domain/types').RecordsByKind[K]>} getResource
+ *   One record by kind and id, typed by kind: getResource("people", "1") gives a Person.
  * @property {(url: string, signal?: AbortSignal) => Promise<import('@/domain/types').SwapiResource>} getByUrl
  *   One record by the absolute URL SWAPI uses to link records.
  */

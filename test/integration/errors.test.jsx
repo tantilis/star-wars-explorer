@@ -35,6 +35,7 @@ describe('Not found and errors', () => {
   it('catches a rendering error and offers a reload', async () => {
     // React logs caught render errors to the console; silence that expected noise.
     vi.spyOn(console, 'error').mockImplementation(() => {})
+    /** A component that always fails to render. @returns {import('react').ReactNode} */
     function Boom() {
       throw new Error('boom')
     }

@@ -1,9 +1,11 @@
-// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 import * as React from 'react'
 import { cva } from 'class-variance-authority'
 import { cn } from 'cn'
 import { Tabs as TabsPrimitive } from 'radix-ui'
 
+/** @param {React.ComponentProps<typeof TabsPrimitive.Root>} props */
 function Tabs({ className, orientation = 'horizontal', ...props }) {
   return (
     <TabsPrimitive.Root
@@ -30,6 +32,7 @@ const tabsListVariants = cva(
   },
 )
 
+/** @param {React.ComponentProps<typeof TabsPrimitive.List> & import('class-variance-authority').VariantProps<typeof tabsListVariants>} props */
 function TabsList({ className, variant = 'default', ...props }) {
   return (
     <TabsPrimitive.List
@@ -41,6 +44,7 @@ function TabsList({ className, variant = 'default', ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<typeof TabsPrimitive.Trigger>} props */
 function TabsTrigger({ className, ...props }) {
   return (
     <TabsPrimitive.Trigger
@@ -57,6 +61,7 @@ function TabsTrigger({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<typeof TabsPrimitive.Content>} props */
 function TabsContent({ className, ...props }) {
   return (
     <TabsPrimitive.Content

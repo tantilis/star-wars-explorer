@@ -67,6 +67,7 @@ export function formatDate(iso) {
 }
 
 // Numeral values from largest to smallest, including the subtractive pairs (IX, IV).
+/** @type {Array<[number, string]>} value and numeral, largest first */
 const ROMAN = [
   [10, 'X'],
   [9, 'IX'],

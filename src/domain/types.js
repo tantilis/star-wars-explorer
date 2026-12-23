@@ -38,3 +38,9 @@ export const RESOURCE_KINDS = ['films', 'people', 'planets', 'starships', 'vehic
  * be passed wherever "a resource" is expected (Liskov substitution).
  * @typedef {Film | Person | Planet | Starship | Vehicle | Species} SwapiResource
  */
+
+/**
+ * The record type of each kind, so code that knows the kind knows the fields:
+ * getResource('films', id) gives a Film (with title), not just "a resource".
+ * @typedef {{ films: Film, people: Person, planets: Planet, starships: Starship, vehicles: Vehicle, species: Species }} RecordsByKind
+ */

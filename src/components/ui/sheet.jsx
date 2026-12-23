@@ -1,4 +1,5 @@
-// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from Prettier formatting.
+// Generated shadcn/ui primitive (Radix + Tailwind); kept as generated apart from
+// Prettier formatting and the JSDoc prop types, taken from shadcn's TypeScript version.
 'use client'
 
 import * as React from 'react'
@@ -8,22 +9,27 @@ import { Dialog as SheetPrimitive } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import { XIcon } from 'lucide-react'
 
+/** @param {React.ComponentProps<typeof SheetPrimitive.Root>} props */
 function Sheet({ ...props }) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
 
+/** @param {React.ComponentProps<typeof SheetPrimitive.Trigger>} props */
 function SheetTrigger({ ...props }) {
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />
 }
 
+/** @param {React.ComponentProps<typeof SheetPrimitive.Close>} props */
 function SheetClose({ ...props }) {
   return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
 }
 
+/** @param {React.ComponentProps<typeof SheetPrimitive.Portal>} props */
 function SheetPortal({ ...props }) {
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
 }
 
+/** @param {React.ComponentProps<typeof SheetPrimitive.Overlay>} props */
 function SheetOverlay({ className, ...props }) {
   return (
     <SheetPrimitive.Overlay
@@ -37,6 +43,7 @@ function SheetOverlay({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<typeof SheetPrimitive.Content> & { side?: 'top' | 'right' | 'bottom' | 'left', showCloseButton?: boolean }} props */
 function SheetContent({ className, children, side = 'right', showCloseButton = true, ...props }) {
   return (
     <SheetPortal>
@@ -64,6 +71,7 @@ function SheetContent({ className, children, side = 'right', showCloseButton = t
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function SheetHeader({ className, ...props }) {
   return (
     <div
@@ -74,6 +82,7 @@ function SheetHeader({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<'div'>} props */
 function SheetFooter({ className, ...props }) {
   return (
     <div
@@ -84,6 +93,7 @@ function SheetFooter({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<typeof SheetPrimitive.Title>} props */
 function SheetTitle({ className, ...props }) {
   return (
     <SheetPrimitive.Title
@@ -94,6 +104,7 @@ function SheetTitle({ className, ...props }) {
   )
 }
 
+/** @param {React.ComponentProps<typeof SheetPrimitive.Description>} props */
 function SheetDescription({ className, ...props }) {
   return (
     <SheetPrimitive.Description
