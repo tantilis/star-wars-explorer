@@ -471,6 +471,10 @@ which varies from run to run; they show in the Lighthouse step's output and repo
    widths after the UI was in place.
 4. **CI enforces it:** lint, type check, dependency audit, unit/UI/integration tests, the build, Playwright
    (including the accessibility specs), the size budget and the Lighthouse gates run on every push.
+5. **Production-readiness review:** [`docs/readiness/`](docs/readiness/) holds a roadmap, design,
+   security and performance matrices, and a tracker of every action item with its evidence, each
+   linked to the code. Open `docs/readiness/index.html` in a browser; it is not part of the app or
+   its build.
 
 The app was built with AI-assisted development, as the brief encouraged, working from the
 architecture, SOLID structure and test strategy specified up front.
