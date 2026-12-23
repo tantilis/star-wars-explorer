@@ -453,13 +453,6 @@ which varies from run to run; they show in the Lighthouse step's output and repo
 The app was built with AI-assisted development, as the brief encouraged, working from the
 architecture, SOLID structure and test strategy specified up front.
 
-## What I'd do next
-
-- Performance: prerender the film and character pages at build time, so a deep link's content is
-  in the HTML (see Performance for why code splitting and early requests were left out).
-- A screen-reader pass with NVDA and VoiceOver.
-- Visual regression snapshots in CI.
-
 ## License
 
 MIT. Star Wars data from [swapi.info](https://swapi.info); Star Wars is a trademark of Lucasfilm
