@@ -38,11 +38,14 @@ Then open http://localhost:5173.
 First Playwright run: `npx playwright install chromium firefox webkit` (on Linux, add `--with-deps`
 to install the system libraries the browsers need; that step uses sudo).
 
-**CodeSandbox** (import the repository as a Devbox):
+**CodeSandbox**: open the synced devbox at
+[codesandbox.io/p/devbox/github/tantilis/star-wars-explorer](https://codesandbox.io/p/devbox/github/tantilis/star-wars-explorer)
+(also [githubbox.com/tantilis/star-wars-explorer](https://githubbox.com/tantilis/star-wars-explorer)).
+It follows the latest commit on `main`; edits made there fork into your own workspace.
 
-1. Open the sandbox. It builds from `.devcontainer/devcontainer.json` (a Node 22 image, so the
-   Node version is right) and runs `npm ci`, which installs exactly what `package-lock.json`
-   pins and leaves it unchanged (as CI does).
+1. The devbox builds from `.devcontainer/devcontainer.json` (a Node 22 image, so the Node version
+   is right) and runs `npm ci`, which installs exactly what `package-lock.json` pins and leaves
+   it unchanged (as CI does).
 2. The **Dev server** task starts automatically (`npm run dev -- --host`, port 5173) and the
    preview opens.
 3. Run the tests with the **Unit, UI and integration tests** task (`npm test`). The **Production
