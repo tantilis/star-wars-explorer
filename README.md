@@ -41,15 +41,17 @@ to install the system libraries the browsers need; that step uses sudo).
 **CodeSandbox**: open the synced devbox at
 [codesandbox.io/p/devbox/github/tantilis/star-wars-explorer](https://codesandbox.io/p/devbox/github/tantilis/star-wars-explorer)
 (also [githubbox.com/tantilis/star-wars-explorer](https://githubbox.com/tantilis/star-wars-explorer)).
-It follows the latest commit on `main`; edits made there fork into your own workspace.
+It follows the latest commit on `main` and opens read-only: you can browse the code and this README,
+and the **Dev server** task starts on its own (`npm run dev -- --host`, port 5173), so the preview
+shows the app (and the readiness review at `/docs/readiness/`).
 
-1. The devbox builds from `.devcontainer/devcontainer.json` (a Node 22 image, so the Node version
-   is right) and runs `npm ci`, which installs exactly what `package-lock.json` pins and leaves
-   it unchanged (as CI does).
-2. The **Dev server** task starts automatically (`npm run dev -- --host`, port 5173) and the
-   preview opens.
-3. Run the tests with the **Unit, UI and integration tests** task (`npm test`). The **Production
-   preview** task builds and serves the production build (port 4173).
+To run the tests or the production build, **Fork** the devbox (top right) into your own workspace.
+The fork installs with `npm ci` on a Node 22 image (`.devcontainer/devcontainer.json`): exactly
+what `package-lock.json` pins, leaving it unchanged, as CI does. In the fork, press
+Ctrl/Cmd+Shift+P, choose **CodeSandbox: Run Task**, then **Unit, UI and integration tests**
+(`npm test`, about a minute on the sandbox's VM) or **Production preview** (builds, then serves
+the production build on port 4173); or run `npm test` in a terminal. The editor's own **Tasks: Run
+Task** doesn't list these tasks.
 
 The tasks are defined in `.codesandbox/tasks.json`. The servers listen on localhost unless `--host`
 is passed, and accept CodeSandbox's preview domains (`*.csb.app`, `*.codesandbox.io`;
