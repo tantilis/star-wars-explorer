@@ -45,6 +45,15 @@ describe('Node version', () => {
   })
 })
 
+// The sandbox installs as CI does: npm ci follows package-lock.json and leaves
+// it unchanged (npm install may rewrite it, showing it as modified).
+describe('CodeSandbox setup', () => {
+  it('installs with npm ci', () => {
+    const tasks = JSON.parse(readFileSync('.codesandbox/tasks.json', 'utf8'))
+    expect(tasks.setupTasks.map((task) => task.command)).toEqual(['npm ci'])
+  })
+})
+
 // One browser policy: package.json "browserslist" states it, and the build's
 // JavaScript/CSS target must match it (Tailwind CSS 4's own floor).
 describe('supported browsers', () => {

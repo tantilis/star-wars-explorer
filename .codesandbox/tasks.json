@@ -3,7 +3,7 @@
   "setupTasks": [
     {
       "name": "Install dependencies",
-      "command": "npm install"
+      "command": "npm ci"
     }
   ],
   "tasks": {
