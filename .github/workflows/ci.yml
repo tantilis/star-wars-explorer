@@ -86,7 +86,7 @@ jobs:
         run: npm run e2e
 
       # lighthouserc.mjs: serves dist/ on port 4174 and audits four pages.
-      # NO_COLOR in its start command keeps Vite's URL line plain, so the ready check
+      # Its ready pattern allows Vite's colour codes in the URL line, so the ready check
       # matches (test/lighthouse.test.js); a busy port fails the step.
       - name: Lighthouse gates (accessibility and layout shift fail, speed warns)
         run: npm run lighthouse
@@ -108,3 +108,24 @@ jobs:
             test-results/
             lighthouse-report/
           retention-days: 14
+
+  # The unit, UI and integration tests again on Windows. Git there checks files
+  # out with Windows line endings and npm runs scripts through cmd.exe, so a
+  # test that only works on Linux and macOS fails here instead of on a
+  # developer's Windows machine.
+  test-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install (exactly what the lockfile says)
+        run: npm ci
+
+      - name: Unit, UI and integration tests
+        run: npm test

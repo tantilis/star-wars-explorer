@@ -205,9 +205,15 @@ describe('type checking', () => {
 // Supply chain: every GitHub Action is pinned to a full commit SHA (immutable),
 // with the version it corresponds to in a comment; see the comment in ci.yml.
 describe('GitHub Actions pinning', () => {
-  const uses = readdirSync('.github/workflows')
-    .flatMap((file) => readFileSync(`.github/workflows/${file}`, 'utf8').split('\n'))
-    .filter((line) => /^\s*(- )?uses:/.test(line))
+  // Each distinct line once: the Windows job repeats the main job's actions.
+  const uses = [
+    ...new Set(
+      readdirSync('.github/workflows')
+        .flatMap((file) => readFileSync(`.github/workflows/${file}`, 'utf8').split(/\r?\n/))
+        .filter((line) => /^\s*(- )?uses:/.test(line))
+        .map((line) => line.trim()),
+    ),
+  ]
 
   it('finds the workflow steps', () => {
     expect(uses.length).toBeGreaterThan(0)

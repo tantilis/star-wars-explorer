@@ -13,14 +13,14 @@ const median = { aggregationMethod: 'median' } // judged on the median of the ru
 export default {
   ci: {
     collect: {
-      // NO_COLOR keeps Vite's "Local: http://localhost:4174/" line free of
-      // colour codes, which in CI split the port and stopped the ready pattern
-      // matching (test/lighthouse.test.js). --strictPort: a busy port fails.
-      // The pattern includes "http://" so that only that line matches, not the
-      // warning "Port 4174 is in use on a wildcard address, but localhost:4174
-      // is available", printed when another server may answer instead.
-      startServerCommand: 'NO_COLOR=1 npm run preview -- --port 4174 --strictPort',
-      startServerReadyPattern: 'http://localhost:4174',
+      // The pattern allows colour codes before the port (\S*): Vite colours the
+      // port in its "Local: http://localhost:4174/" line in CI, and always on
+      // Windows, where a NO_COLOR=1 prefix can't help (cmd.exe can't run it).
+      // It needs "http://" so only that line matches, not the warning "Port 4174
+      // is in use on a wildcard address, but localhost:4174 is available".
+      // --strictPort: a busy port fails (test/lighthouse.test.js).
+      startServerCommand: 'npm run preview -- --port 4174 --strictPort',
+      startServerReadyPattern: 'http://localhost:\\S*4174',
       url: [
         'http://localhost:4174/',
         'http://localhost:4174/films/1',

@@ -6,7 +6,7 @@
 // (the "CI" variable turns colours on) and splits the URL with ANSI codes.
 // If the command exits first (a busy port with --strictPort), LHCI fails.
 // Each test serves a throwaway folder on a free port, so it needs no build.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -15,6 +15,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 const { collect } = (await import('../lighthouserc.mjs')).default.ci
 const CONFIG_PORT = '4174'
+const WINDOWS = process.platform === 'win32'
 
 // A folder with an index.html for `vite preview --outDir` to serve.
 const site = mkdtempSync(path.join(tmpdir(), 'lhci-ready-'))
@@ -35,19 +36,25 @@ function freePort() {
 /**
  * Run the configured command on `port`, as LHCI does, until its output
  * matches the configured pattern ("ready"), the command exits ("exited") or
- * 20 s pass ("timeout"). The process group is then stopped by its PID.
+ * 20 s pass ("timeout"). The process tree is then stopped by its PID.
  */
 function startLikeLhci(port) {
   const command = `${collect.startServerCommand.replaceAll(CONFIG_PORT, port)} --outDir ${site}`
   const pattern = new RegExp(collect.startServerReadyPattern.replaceAll(CONFIG_PORT, port), 'i')
   // CI=true: colours on, as on the CI runners.
-  const child = spawn(command, { shell: true, detached: true, env: { ...process.env, CI: 'true' } })
+  const child = spawn(command, {
+    shell: true,
+    detached: !WINDOWS,
+    env: { ...process.env, CI: 'true' },
+  })
   return new Promise((resolve) => {
     let output = ''
     const finish = (result) => {
       clearTimeout(timer)
       try {
-        process.kill(-child.pid) // the whole group: the shell, npm and Vite
+        // The shell, npm and Vite: a process group on POSIX; Windows has no groups.
+        if (WINDOWS) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'])
+        else process.kill(-child.pid)
       } catch {
         // Already gone.
       }

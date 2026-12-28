@@ -100,7 +100,7 @@ steps:
       testRunTitle: End-to-end (Playwright)
 
   # lighthouserc.mjs: serves dist/ on port 4174 and audits four pages.
-  # NO_COLOR in its start command keeps Vite's URL line plain, so the ready check
+  # Its ready pattern allows Vite's colour codes in the URL line, so the ready check
   # matches (test/lighthouse.test.js); a busy port fails the step.
   - script: npm run lighthouse
     displayName: Lighthouse gates (accessibility and layout shift fail, speed warns)
