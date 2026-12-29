@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/cinzel": "^6.0.0",
     "@fontsource/news-cycle": "^5.3.1",
     "@hookform/resolvers": "^7.0.25",
     "@microsoft/applicationinsights-web": "^3.4.8",
